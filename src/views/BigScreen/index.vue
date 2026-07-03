@@ -1315,7 +1315,6 @@ const handleClear = () => {
 
         .custom-component-wrapper {
           width: 100%;
-          height: 100%;
         }
 
         .component-actions {

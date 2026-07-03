@@ -7,7 +7,18 @@
     "screenHeight": 1080,
     "zones": [
       {
-        "components": [],
+        "components": [
+          {
+            "name": "test",
+            "label": "Test组件",
+            "isPreset": false
+          },
+          {
+            "name": "test",
+            "label": "Test组件",
+            "isPreset": false
+          }
+        ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
@@ -15,7 +26,13 @@
         }
       },
       {
-        "components": [],
+        "components": [
+          {
+            "name": "test",
+            "label": "Test组件",
+            "isPreset": false
+          }
+        ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
@@ -23,7 +40,13 @@
         }
       },
       {
-        "components": [],
+        "components": [
+          {
+            "name": "test",
+            "label": "Test组件",
+            "isPreset": false
+          }
+        ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
@@ -31,7 +54,13 @@
         }
       },
       {
-        "components": [],
+        "components": [
+          {
+            "name": "test",
+            "label": "Test组件",
+            "isPreset": false
+          }
+        ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
