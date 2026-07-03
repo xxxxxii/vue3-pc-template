@@ -43,6 +43,14 @@
     "enabled": true,
     "published": true,
     "publishedAt": "2026-07-02T08:14:53.706Z",
-    "isMainScreen": true
+    "isMainScreen": true,
+    "headerHeight": 120,
+    "headerZone": {
+      "component": {
+        "name": "test",
+        "label": "Test组件",
+        "isPreset": false
+      }
+    }
   }
 ]

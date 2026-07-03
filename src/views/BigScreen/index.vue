@@ -5,24 +5,24 @@
       <div class="screen-selector">
         <span class="label">选择大屏：</span>
         <el-select v-model="currentScreenId" placeholder="请选择大屏" @change="handleScreenChange" style="width: 200px;">
-          <el-option v-for="screen in screenList" :key="screen.id" :label="screen.name" :value="screen.id" />
+          <el-option v-for="screen in screenList" :key="screen.id" :label="screen.name" :value="screen.id"></el-option>
         </el-select>
         <span class="label">版本：</span>
         <el-select v-model="currentVersion" placeholder="请选择版本" @change="handleVersionChange" style="width: 140px;">
-          <el-option v-for="version in versionOptions" :key="version.value" :label="version.label" :value="version.value" />
+          <el-option v-for="version in versionOptions" :key="version.value" :label="version.label" :value="version.value"></el-option>
         </el-select>
         <span class="label">启用：</span>
-        <el-switch v-model="currentVersionEnabled" @change="handleVersionEnabledChange" />
+        <el-switch v-model="currentVersionEnabled" @change="handleVersionEnabledChange"></el-switch>
         <span class="label">主屏：</span>
-        <el-switch v-model="currentIsMainScreen" @change="handleMainScreenChange" />
+        <el-switch v-model="currentIsMainScreen" @change="handleMainScreenChange"></el-switch>
         <el-button type="primary" @click="handleNewScreen">新建大屏</el-button>
         <el-button type="danger" @click="handleDeleteScreen" :disabled="!currentScreenId">删除</el-button>
       </div>
       <div class="header-right">
         <span class="title">大屏尺寸：</span>
-        <el-input-number v-model="screenWidth" :min="800" :max="7680" :step="100" size="default" />
+        <el-input-number v-model="screenWidth" :min="800" :max="7680" :step="100" size="default"></el-input-number>
         <span class="size-separator">×</span>
-        <el-input-number v-model="screenHeight" :min="600" :max="4320" :step="100" size="default" />
+        <el-input-number v-model="screenHeight" :min="600" :max="4320" :step="100" size="default"></el-input-number>
         <span class="size-unit">px</span>
         <el-tag :type="currentPublished ? 'success' : 'info'">{{ currentPublished ? '已发布' : '未发布' }}</el-tag>
         <el-button type="success" @click="handlePublish" :disabled="!currentScreenId">发布</el-button>
@@ -62,7 +62,7 @@
             @dragstart="handleDragStart($event, component)"
           >
             <el-icon :size="24">
-              <component :is="component.icon" />
+              <component :is="component.icon"></component>
             </el-icon>
             <span>{{ component.label }}</span>
           </div>
@@ -97,43 +97,71 @@
         <!-- 布局画布 -->
         <div class="layout-canvas" :class="'layout-' + currentTemplate">
           <div
-            v-for="(zone, index) in currentLayoutZones"
-            :key="index"
-            class="layout-zone"
-            :class="{ 'has-component': zone.components && zone.components.length > 0 }"
+            class="layout-header"
+            :class="{ 'has-component': headerZone.component, 'selected-zone': selectedZoneType === 'header' }"
             @dragover.prevent
-            @drop="handleZoneDrop($event, index)"
-            @click="selectZone(index)"
+            @drop="handleHeaderDrop"
+            @click="selectHeaderZone"
           >
-            <!-- 放置的组件列表 -->
-            <div v-if="zone.components && zone.components.length > 0" class="zone-components">
-              <div
-                v-for="(comp, compIndex) in zone.components"
-                :key="compIndex"
-                class="zone-component-item"
-              >
-                <!-- 预设组件显示 -->
-                <template v-if="comp.isPreset">
+            <template v-if="headerZone.component">
+              <div class="header-component-item">
+                <template v-if="headerZone.component.isPreset">
                   <div class="component-content">
-                    <el-icon :size="32"><component :is="comp.icon" /></el-icon>
-                    <span>{{ comp.label }}</span>
+                    <el-icon :size="24"><component :is="headerZone.component.icon"></component></el-icon>
+                    <span>{{ headerZone.component.label }}</span>
                   </div>
                 </template>
-                <!-- 自定义组件动态渲染 -->
                 <template v-else>
-                  <component :is="comp.component" class="custom-component-wrapper" />
+                  <component :is="headerZone.component.component" class="custom-component-wrapper"></component>
                 </template>
                 <div class="component-actions">
-                  <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(index, compIndex)">
+                  <el-button size="small" type="danger" circle @click.stop="removeHeaderComponent">
                     <el-icon><Close /></el-icon>
                   </el-button>
                 </div>
               </div>
-            </div>
-            <!-- 空状态 -->
+            </template>
             <div v-else class="zone-empty">
-              <el-icon :size="24"><Plus /></el-icon>
-              <span>拖拽组件到此处</span>
+              <el-icon :size="20"><Plus /></el-icon>
+              <span>拖拽组件到头部</span>
+            </div>
+          </div>
+          <div class="layout-body">
+            <div
+              v-for="(zone, index) in currentLayoutZones"
+              :key="index"
+              class="layout-zone"
+              :class="{ 'has-component': zone.components && zone.components.length > 0 }"
+              @dragover.prevent
+              @drop="handleZoneDrop($event, index)"
+              @click="selectZone(index)"
+            >
+              <div v-if="zone.components && zone.components.length > 0" class="zone-components">
+                <div
+                  v-for="(comp, compIndex) in zone.components"
+                  :key="compIndex"
+                  class="zone-component-item"
+                >
+                  <template v-if="comp.isPreset">
+                    <div class="component-content">
+                      <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                      <span>{{ comp.label }}</span>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <component :is="comp.component" class="custom-component-wrapper"></component>
+                  </template>
+                  <div class="component-actions">
+                    <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(index, compIndex)">
+                      <el-icon><Close /></el-icon>
+                    </el-button>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="zone-empty">
+                <el-icon :size="24"><Plus /></el-icon>
+                <span>拖拽组件到此处</span>
+              </div>
             </div>
           </div>
         </div>
@@ -143,7 +171,23 @@
       <div class="property-panel">
         <div class="panel-title">属性配置</div>
 
-        <div v-if="selectedZoneData" class="property-form">
+        <div v-if="selectedZoneType === 'header'" class="property-form">
+          <el-form label-width="80px" size="default">
+            <el-form-item label="区域">
+              <span>头部区域</span>
+            </el-form-item>
+
+            <el-form-item v-if="headerZone.component" label="组件">
+              <div class="zone-components-list">
+                <div class="component-list-item">
+                  <span>{{ headerZone.component.label }}</span>
+                </div>
+              </div>
+            </el-form-item>
+          </el-form>
+        </div>
+
+        <div v-else-if="selectedZoneType === 'body' && selectedZoneData" class="property-form">
           <el-form label-width="80px" size="default">
             <el-form-item label="区域">
               <span>区域 {{ selectedZoneIndex + 1 }}</span>
@@ -157,14 +201,14 @@
               </div>
             </el-form-item>
 
-            <el-form-item v-if="selectedZoneData.components && selectedZoneData.components.length > 0" label="背景色">
-              <el-color-picker v-model="selectedZoneData.props.background" />
+            <el-form-item label="背景色">
+              <el-color-picker v-model="selectedZoneData.props.background"></el-color-picker>
             </el-form-item>
           </el-form>
         </div>
 
         <div v-else class="empty-property">
-          <el-empty description="请选择布局区域进行配置" :image-size="80" />
+          <el-empty description="请选择布局区域进行配置" :image-size="80"></el-empty>
         </div>
       </div>
     </div>
@@ -173,31 +217,46 @@
     <el-dialog v-model="previewVisible" title="大屏预览" width="95%" top="2vh" destroy-on-close>
       <div class="preview-container">
         <div class="preview-layout" :class="'layout-' + currentTemplate">
-          <div
-            v-for="(zone, index) in currentLayoutZones"
-            :key="index"
-            class="preview-zone"
-            :style="{ background: zone.props.background }"
-          >
-            <template v-if="zone.components && zone.components.length > 0">
-              <div
-                v-for="(comp, compIndex) in zone.components"
-                :key="compIndex"
-                class="preview-component"
-              >
-                <!-- 预设组件显示 -->
-                <template v-if="comp.isPreset">
+          <div class="preview-header">
+            <template v-if="headerZone.component">
+              <div class="preview-component">
+                <template v-if="headerZone.component.isPreset">
                   <div class="mock-chart">
-                    <el-icon :size="40"><component :is="comp.icon" /></el-icon>
-                    <span>{{ comp.label }}</span>
+                    <el-icon :size="32"><component :is="headerZone.component.icon"></component></el-icon>
+                    <span>{{ headerZone.component.label }}</span>
                   </div>
                 </template>
-                <!-- 自定义组件动态渲染 -->
                 <template v-else>
-                  <component :is="comp.component" />
+                  <component :is="headerZone.component.component"></component>
                 </template>
               </div>
             </template>
+          </div>
+          <div class="preview-body">
+            <div
+              v-for="(zone, index) in currentLayoutZones"
+              :key="index"
+              class="preview-zone"
+              :style="{ background: zone.props.background }"
+            >
+              <template v-if="zone.components && zone.components.length > 0">
+                <div
+                  v-for="(comp, compIndex) in zone.components"
+                  :key="compIndex"
+                  class="preview-component"
+                >
+                  <template v-if="comp.isPreset">
+                    <div class="mock-chart">
+                      <el-icon :size="40"><component :is="comp.icon"></component></el-icon>
+                      <span>{{ comp.label }}</span>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <component :is="comp.component"></component>
+                  </template>
+                </div>
+              </template>
+            </div>
           </div>
         </div>
       </div>
@@ -414,6 +473,7 @@ const handleNewScreen = async () => {
       template: 'two-column',
       screenWidth: 1920,
       screenHeight: 1080,
+      headerHeight: 120,
       zones: [
         { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
         { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
@@ -479,6 +539,17 @@ const loadScreenConfig = (screen) => {
   currentVersionEnabled.value = screen.enabled !== false
   currentIsMainScreen.value = Boolean(screen.isMainScreen)
   currentLayoutZones.value = normalizeZones(screen.zones)
+  // 加载头部区域
+  if (screen.headerZone && screen.headerZone.component) {
+    headerZone.value = { component: normalizeComponent(screen.headerZone.component) }
+  } else if (screen.headerZone && Array.isArray(screen.headerZone.components) && screen.headerZone.components.length > 0) {
+    // 兼容旧数据：components数组取第一个
+    headerZone.value = { component: normalizeComponent(screen.headerZone.components[0]) }
+  } else {
+    headerZone.value = { component: null }
+  }
+  selectedZoneType.value = null
+  selectedZoneIndex.value = null
 }
 
 // 重置配置
@@ -488,6 +559,9 @@ const resetConfig = () => {
   screenWidth.value = 1920
   screenHeight.value = 1080
   currentLayoutZones.value = createDefaultZones(2)
+  headerZone.value = { component: null }
+  selectedZoneType.value = null
+  selectedZoneIndex.value = null
 }
 
 onMounted(() => {
@@ -510,31 +584,31 @@ const layoutTemplates = [
     id: 'two-column',
     name: '双列布局',
     zones: 2,
-    preview: '<div style="display:flex;height:100%;gap:10px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div>'
+    preview: '<div style="display:flex;flex-direction:column;height:100%;gap:4px"><div style="height:12px;background:#9b59b6;border-radius:2px;"></div><div style="display:flex;flex:1;gap:4px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div></div>'
   },
   {
     id: 'three-column',
     name: '三列布局',
     zones: 3,
-    preview: '<div style="display:flex;height:100%;gap:10px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:1;background:#e6a23c;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div>'
+    preview: '<div style="display:flex;flex-direction:column;height:100%;gap:4px"><div style="height:12px;background:#9b59b6;border-radius:2px;"></div><div style="display:flex;flex:1;gap:4px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:1;background:#e6a23c;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div></div>'
   },
   {
     id: 'left-main',
     name: '左主右副',
     zones: 3,
-    preview: '<div style="display:flex;height:100%;gap:10px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:2;display:flex;flex-direction:column;gap:10px"><div style="flex:1;background:#e6a23c;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div></div>'
+    preview: '<div style="display:flex;flex-direction:column;height:100%;gap:4px"><div style="height:12px;background:#9b59b6;border-radius:2px;"></div><div style="display:flex;flex:1;gap:4px"><div style="flex:1;background:#409eff;border-radius:4px;"></div><div style="flex:2;display:flex;flex-direction:column;gap:4px"><div style="flex:1;background:#e6a23c;border-radius:4px;"></div><div style="flex:1;background:#67c23a;border-radius:4px;"></div></div></div></div>'
   },
   {
     id: 'dashboard',
     name: '仪表盘',
     zones: 4,
-    preview: '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;height:100%;gap:10px"><div style="background:#409eff;border-radius:4px;"></div><div style="background:#e6a23c;border-radius:4px;"></div><div style="background:#67c23a;border-radius:4px;"></div><div style="grid-column:span 2;background:#f56c6c;border-radius:4px;"></div></div>'
+    preview: '<div style="display:flex;flex-direction:column;height:100%;gap:4px"><div style="height:12px;background:#9b59b6;border-radius:2px;"></div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;flex:1;gap:4px"><div style="background:#409eff;border-radius:4px;"></div><div style="background:#e6a23c;border-radius:4px;"></div><div style="background:#67c23a;border-radius:4px;"></div><div style="grid-column:span 2;background:#f56c6c;border-radius:4px;"></div></div></div>'
   },
   {
     id: 'four-grid',
     name: '四宫格',
     zones: 4,
-    preview: '<div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:100%;gap:10px"><div style="background:#409eff;border-radius:4px;"></div><div style="background:#67c23a;border-radius:4px;"></div><div style="background:#e6a23c;border-radius:4px;"></div><div style="background:#f56c6c;border-radius:4px;"></div></div>'
+    preview: '<div style="display:flex;flex-direction:column;height:100%;gap:4px"><div style="height:12px;background:#9b59b6;border-radius:2px;"></div><div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;flex:1;gap:4px"><div style="background:#409eff;border-radius:4px;"></div><div style="background:#67c23a;border-radius:4px;"></div><div style="background:#e6a23c;border-radius:4px;"></div><div style="background:#f56c6c;border-radius:4px;"></div></div></div>'
   },
 ]
 
@@ -556,12 +630,14 @@ const currentLayoutZones = ref([
   { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
   { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
 ])
+const headerZone = ref({ component: null })
+const selectedZoneType = ref(null) // 'header' or 'body'
 const selectedZoneIndex = ref(null)
 const previewVisible = ref(false)
 
 // 选中的区域数据
 const selectedZoneData = computed(() => {
-  if (selectedZoneIndex.value === null) return null
+  if (selectedZoneType.value !== 'body' || selectedZoneIndex.value === null) return null
   return currentLayoutZones.value[selectedZoneIndex.value]
 })
 
@@ -613,10 +689,6 @@ const handlePublish = async () => {
     screenList.value[screenIndex].template = currentTemplate.value
     screenList.value[screenIndex].screenWidth = screenWidth.value
     screenList.value[screenIndex].screenHeight = screenHeight.value
-    screenList.value[screenIndex].version = currentVersion.value || 'v1.0'
-    screenList.value[screenIndex].enabled = currentVersionEnabled.value
-    screenList.value[screenIndex].isMainScreen = currentIsMainScreen.value
-    screenList.value[screenIndex].zones = serializeZones(currentLayoutZones.value)
     screenList.value[screenIndex].published = true
     screenList.value[screenIndex].publishedAt = new Date().toISOString()
 
@@ -638,6 +710,7 @@ const selectTemplate = (templateId) => {
   currentTemplate.value = templateId
   // 重新初始化布局区域（支持多个组件）
   currentLayoutZones.value = createDefaultZones(template.zones)
+  selectedZoneType.value = null
   selectedZoneIndex.value = null
 }
 
@@ -675,15 +748,49 @@ const handleZoneDrop = (event, index) => {
   selectedZoneIndex.value = index
 }
 
+// 选择头部区域
+const selectHeaderZone = () => {
+  selectedZoneType.value = 'header'
+  selectedZoneIndex.value = null
+}
+
+// 头部区域放置组件（只能放一个，替换已有的）
+const handleHeaderDrop = (event) => {
+  event.preventDefault()
+  const componentData = event.dataTransfer.getData('component')
+  if (!componentData) return
+
+  const component = JSON.parse(componentData)
+
+  if (!component.isPreset && component.name && customComponentMap.value[component.name]) {
+    component.component = customComponentMap.value[component.name]
+  }
+
+  // 直接替换为新的组件
+  headerZone.value = { component }
+  selectedZoneType.value = 'header'
+  selectedZoneIndex.value = null
+}
+
+// 移除头部区域中的组件
+const removeHeaderComponent = () => {
+  headerZone.value = { component: null }
+  if (selectedZoneType.value === 'header') {
+    selectedZoneType.value = null
+  }
+}
+
 // 选择区域
 const selectZone = (index) => {
+  selectedZoneType.value = 'body'
   selectedZoneIndex.value = index
 }
 
 // 移除区域中的指定组件
 const removeZoneComponent = (zoneIndex, compIndex) => {
   currentLayoutZones.value[zoneIndex].components.splice(compIndex, 1)
-  if (selectedZoneIndex.value === zoneIndex && currentLayoutZones.value[zoneIndex].components.length === 0) {
+  if (selectedZoneType.value === 'body' && selectedZoneIndex.value === zoneIndex && currentLayoutZones.value[zoneIndex].components.length === 0) {
+    selectedZoneType.value = null
     selectedZoneIndex.value = null
   }
 }
@@ -701,6 +808,7 @@ const handleSave = async () => {
     screenList.value[screenIndex].screenWidth = screenWidth.value
     screenList.value[screenIndex].screenHeight = screenHeight.value
     screenList.value[screenIndex].version = currentVersion.value || 'v1.0'
+    screenList.value[screenIndex].headerZone = serializeHeaderZone()
     screenList.value[screenIndex].zones = serializeZones(currentLayoutZones.value)
 
     const saved = await saveScreenList()
@@ -716,10 +824,21 @@ const goToDisplay = () => {
   router.push('/big-screen-display')
 }
 
+// 序列化头部区域
+const serializeHeaderZone = () => {
+  if (!headerZone.value.component) {
+    return { component: null }
+  }
+  const serialized = { ...headerZone.value.component }
+  delete serialized.component
+  return { component: serialized }
+}
+
 // 预览
 const handlePreview = () => {
-  const hasComponent = currentLayoutZones.value.some(z => z.components && z.components.length > 0)
-  if (!hasComponent) {
+  const hasBodyComponent = currentLayoutZones.value.some(z => z.components && z.components.length > 0)
+  const hasHeaderComponent = !!headerZone.value.component
+  if (!hasBodyComponent && !hasHeaderComponent) {
     ElMessage.warning('请先添加组件')
     return
   }
@@ -733,6 +852,8 @@ const handleClear = () => {
     components: [],
     props: { title: '', background: '#1a1a2e', dataSource: 'mock' }
   }))
+  headerZone.value = { component: null }
+  selectedZoneType.value = null
   selectedZoneIndex.value = null
   ElMessage.info('已清空')
 }
@@ -927,66 +1048,159 @@ const handleClear = () => {
     background: #0f0f23;
     border-radius: 8px;
     padding: 20px;
-    overflow: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .layout-header {
+      background: #16213e;
+      border: 2px dashed #333;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      margin-bottom: 20px;
+      min-height: 60px;
+      width: 100%;
+      cursor: pointer;
+      transition: all 0.3s;
+      overflow: hidden;
+
+      &:hover {
+        border-color: #e6a23c;
+      }
+
+      &.selected-zone {
+        border-color: #e6a23c;
+        border-style: solid;
+        box-shadow: 0 0 8px rgba(230, 162, 60, 0.3);
+      }
+
+      &.has-component {
+        border-style: solid;
+        border-color: #67c23a;
+        justify-content: flex-start;
+        align-items: stretch;
+      }
+
+      .header-component-item {
+        width: 100%;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+
+        .component-content {
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          gap: 6px;
+          color: #e6a23c;
+
+          span {
+            font-size: 12px;
+          }
+        }
+
+        .custom-component-wrapper {
+          width: 100%;
+        }
+
+        .component-actions {
+          position: absolute;
+          top: 2px;
+          right: 2px;
+        }
+      }
+
+      .zone-empty {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        color: #666;
+
+        span {
+          font-size: 13px;
+        }
+      }
+    }
+
+    .layout-body {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
 
     // 双列布局
     &.layout-two-column {
-      display: flex;
-      gap: 20px;
+      .layout-body {
+        display: flex;
+        gap: 20px;
+        height: 100%;
 
-      .layout-zone {
-        flex: 1;
-        min-height: 400px;
+        .layout-zone {
+          flex: 1;
+          min-height: 0;
+        }
       }
     }
 
     // 三列布局
     &.layout-three-column {
-      display: flex;
-      gap: 20px;
+      .layout-body {
+        display: flex;
+        gap: 20px;
+        height: 100%;
 
-      .layout-zone {
-        flex: 1;
-        min-height: 400px;
+        .layout-zone {
+          flex: 1;
+          min-height: 0;
+        }
       }
     }
 
     // 左主右副
     &.layout-left-main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      .layout-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        height: 100%;
 
-      .layout-zone:nth-child(1) {
-        grid-row: span 2;
-        min-height: 100%;
-      }
-
-      .layout-zone:nth-child(2),
-      .layout-zone:nth-child(3) {
-        min-height: 0;
+        .layout-zone:nth-child(1) {
+          grid-row: span 2;
+        }
       }
     }
 
     // 仪表盘布局
     &.layout-dashboard {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 20px;
+      .layout-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 20px;
+        height: 100%;
 
-      .layout-zone:nth-child(4) {
-        grid-column: span 2;
+        .layout-zone:nth-child(4) {
+          grid-column: span 2;
+        }
       }
     }
 
     // 四宫格布局
     &.layout-four-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 20px;
+      .layout-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 20px;
+        height: 100%;
+      }
     }
   }
 
@@ -999,8 +1213,9 @@ const handleClear = () => {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 200px;
+    min-height: 120px;
     padding: 16px;
+    overflow: auto;
 
     &:hover {
       border-color: #409eff;
@@ -1126,41 +1341,91 @@ const handleClear = () => {
     width: 100%;
     height: 600px;
     display: flex;
+    flex-direction: column;
     gap: 20px;
 
-    &.layout-two-column {
-      .preview-zone {
+    .preview-header {
+      background: #16213e;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      width: 100%;
+      padding: 0 16px;
+      gap: 16px;
+
+      .preview-component {
         flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .mock-chart {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 8px;
+          color: #e6a23c;
+
+          span {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+
+    .preview-body {
+      flex: 1;
+      min-height: 0;
+    }
+
+    &.layout-two-column {
+      .preview-body {
+        display: flex;
+        gap: 20px;
+
+        .preview-zone {
+          flex: 1;
+          min-height: 0;
+        }
       }
     }
 
     &.layout-three-column {
-      .preview-zone {
-        flex: 1;
+      .preview-body {
+        display: flex;
+        gap: 20px;
+
+        .preview-zone {
+          flex: 1;
+          min-height: 0;
+        }
       }
     }
 
     &.layout-left-main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      .preview-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        height: 100%;
+      }
 
       .preview-zone:nth-child(1) {
         grid-row: span 2;
-        min-height: 100%;
-      }
-
-      .preview-zone:nth-child(2),
-      .preview-zone:nth-child(3) {
-        min-height: 0;
       }
     }
 
     &.layout-dashboard {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
+      .preview-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 20px;
+        height: 100%;
+      }
 
       .preview-zone:nth-child(4) {
         grid-column: span 2;
@@ -1168,9 +1433,13 @@ const handleClear = () => {
     }
 
     &.layout-four-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
+      .preview-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 20px;
+        height: 100%;
+      }
     }
   }
 
@@ -1181,6 +1450,7 @@ const handleClear = () => {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-height: 0;
 
     .preview-component {
       flex: 1;

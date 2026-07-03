@@ -3,19 +3,38 @@
     <div v-if="loading" class="loading">加载中...</div>
     <div v-else-if="!currentScreen" class="empty">暂无已发布且已启用的大屏</div>
     <div v-else class="screen-container" :class="templateLayoutClass" :style="screenStyle">
-      <div v-for="(zone, index) in currentScreen.zones" :key="index" class="screen-zone" :style="getZoneStyle(zone)">
-        <div v-for="(comp, compIndex) in zone.components" :key="compIndex" class="screen-component">
-          <template v-if="comp.isPreset">
-            <div class="component-placeholder">
-              <span>{{ comp.label }}</span>
-            </div>
-          </template>
-          <template v-else>
-            <component v-if="comp.component" :is="comp.component" />
-            <div v-else class="component-placeholder">
-              <span>{{ comp.label || '未加载组件' }}</span>
-            </div>
-          </template>
+      <div class="screen-header">
+        <template v-if="headerZone.component">
+          <div class="screen-component">
+            <template v-if="headerZone.component.isPreset">
+              <div class="component-placeholder">
+                <span>{{ headerZone.component.label }}</span>
+              </div>
+            </template>
+            <template v-else>
+              <component v-if="headerZone.component.component" :is="headerZone.component.component" />
+              <div v-else class="component-placeholder">
+                <span>{{ headerZone.component.label || '未加载组件' }}</span>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+      <div class="screen-body">
+        <div v-for="(zone, index) in currentScreen.zones" :key="index" class="screen-zone" :style="getZoneStyle(zone)">
+          <div v-for="(comp, compIndex) in zone.components" :key="compIndex" class="screen-component">
+            <template v-if="comp.isPreset">
+              <div class="component-placeholder">
+                <span>{{ comp.label }}</span>
+              </div>
+            </template>
+            <template v-else>
+              <component v-if="comp.component" :is="comp.component" />
+              <div v-else class="component-placeholder">
+                <span>{{ comp.label || '未加载组件' }}</span>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
     </div>
@@ -109,6 +128,20 @@ const screenStyle = computed(() => ({
   background: '#0a0a0a'
 }))
 
+const headerZone = computed(() => {
+  if (!currentScreen.value?.headerZone) {
+    return { component: null }
+  }
+  // 支持新的单组件模式和旧的数组模式
+  if (currentScreen.value.headerZone.component) {
+    return { component: normalizeComponent(currentScreen.value.headerZone.component) }
+  }
+  if (Array.isArray(currentScreen.value.headerZone.components) && currentScreen.value.headerZone.components.length > 0) {
+    return { component: normalizeComponent(currentScreen.value.headerZone.components[0]) }
+  }
+  return { component: null }
+})
+
 const getZoneStyle = (zone) => ({
   background: zone.props?.background || '#1a1a2e'
 })
@@ -120,10 +153,8 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .big-screen-display {
-  // height: calc(100vh - 84px);
   background: #0a0a0a;
   color: #fff;
-  // padding: 16px;
   overflow: auto;
 }
 
@@ -145,58 +176,82 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
 
-  &.layout-two-column,
-  &.layout-three-column,
-  &.layout-left-main {
-    flex-direction: row;
-  }
+.screen-header {
+  background: #16213e;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  width: 100%;
+  padding: 0 16px;
+  gap: 16px;
+}
 
-  &.layout-two-column {
-    .screen-zone {
-      flex: 1;
-    }
-  }
+.screen-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
 
-  &.layout-three-column {
-    .screen-zone {
-      flex: 1;
-    }
-  }
+.layout-two-column .screen-body {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+}
 
-  &.layout-left-main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+.layout-two-column .screen-zone {
+  flex: 1;
+  min-height: 0;
+}
 
-    .screen-zone:nth-child(1) {
-      grid-row: span 2;
-      // min-height: 100%;
-    }
+.layout-three-column .screen-body {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+}
 
-    .screen-zone:nth-child(2),
-    .screen-zone:nth-child(3) {
-      min-height: 0;
-    }
-  }
+.layout-three-column .screen-zone {
+  flex: 1;
+  min-height: 0;
+}
 
-  &.layout-dashboard,
-  &.layout-four-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-  }
+.layout-left-main .screen-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  height: 100%;
+}
 
-  &.layout-dashboard {
-    .screen-zone:nth-child(4) {
-      grid-column: span 2;
-    }
-  }
+.layout-left-main .screen-zone:nth-child(1) {
+  grid-row: span 2;
+}
+
+.layout-dashboard .screen-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+  height: 100%;
+}
+
+.layout-dashboard .screen-zone:nth-child(4) {
+  grid-column: span 2;
+}
+
+.layout-four-grid .screen-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+  height: 100%;
 }
 
 .screen-zone {
-  min-height: 160px;
+  min-height: 0;
   border-radius: 8px;
   padding: 12px;
   display: flex;
