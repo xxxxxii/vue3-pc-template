@@ -42,7 +42,7 @@ const router = createRouter({
 // 验证token
 router.beforeEach(async(to, from, next) => {
   const token = sessionStorage.token
-  if(to.path !== '/login' && !token) {
+  if(to.path !== '/login' && to.path !== '/big-screen-display' && !token) {
     next('/login')
   }else {
     const authRouterStore = useAuthRouterStore()

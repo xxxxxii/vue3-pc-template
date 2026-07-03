@@ -12,13 +12,24 @@
             "name": "testWidth",
             "label": "固定宽度组件",
             "isPreset": false,
-            "width": 200
+            "width": 200,
+            "navigateTo": {
+              "screenId": "1783061832008",
+              "passClickData": true,
+              "paramsJson": "{}",
+              "params": {}
+            }
           }
         ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
-          "dataSource": "mock"
+          "dataSource": "mock",
+          "navigateTo": {
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
         }
       },
       {
@@ -26,13 +37,25 @@
           {
             "name": "test",
             "label": "Test组件",
-            "isPreset": false
+            "isPreset": false,
+            "navigateTo": {
+              "screenId": "",
+              "passClickData": true,
+              "paramsJson": "{}",
+              "params": {}
+            }
           }
         ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
-          "dataSource": "mock"
+          "dataSource": "mock",
+          "navigateTo": {
+            "screenId": "",
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
         }
       },
       {
@@ -40,7 +63,13 @@
         "props": {
           "title": "",
           "background": "#1a1a2e",
-          "dataSource": "mock"
+          "dataSource": "mock",
+          "navigateTo": {
+            "screenId": "",
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
         }
       },
       {
@@ -49,13 +78,25 @@
             "name": "testWidth",
             "label": "固定宽度组件",
             "isPreset": false,
-            "width": 200
+            "width": 200,
+            "navigateTo": {
+              "screenId": "",
+              "passClickData": true,
+              "paramsJson": "{}",
+              "params": {}
+            }
           }
         ],
         "props": {
           "title": "",
           "background": "#1a1a2e",
-          "dataSource": "mock"
+          "dataSource": "mock",
+          "navigateTo": {
+            "screenId": "",
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
         }
       }
     ],
@@ -69,10 +110,98 @@
       "component": {
         "name": "test",
         "label": "Test组件",
-        "isPreset": false
+        "isPreset": false,
+        "navigateTo": {
+          "screenId": "",
+          "passClickData": true,
+          "paramsJson": "{}",
+          "params": {}
+        }
       },
       "config": {
         "noPadding": true,
+        "heightMode": "auto",
+        "height": 120
+      }
+    }
+  },
+  {
+    "id": "1783061832008",
+    "name": "测试详情跳转",
+    "version": "v1.0",
+    "published": true,
+    "enabled": true,
+    "isMainScreen": false,
+    "template": "two-column",
+    "screenWidth": 1920,
+    "screenHeight": 1080,
+    "headerHeight": 120,
+    "zones": [
+      {
+        "components": [
+          {
+            "name": "test",
+            "label": "test",
+            "isPreset": false,
+            "width": null,
+            "navigateTo": {
+              "screenId": "",
+              "passClickData": true,
+              "paramsJson": "{}",
+              "params": {}
+            }
+          }
+        ],
+        "props": {
+          "title": "",
+          "background": "#1a1a2e",
+          "dataSource": "mock",
+          "navigateTo": {
+            "screenId": "",
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
+        }
+      },
+      {
+        "components": [
+          {
+            "name": "test",
+            "label": "test",
+            "isPreset": false,
+            "width": null,
+            "navigateTo": {
+              "screenId": "",
+              "passClickData": true,
+              "paramsJson": "{}",
+              "params": {}
+            }
+          }
+        ],
+        "props": {
+          "title": "",
+          "background": "#1a1a2e",
+          "dataSource": "mock",
+          "navigateTo": {
+            "screenId": "",
+            "passClickData": true,
+            "paramsJson": "{}",
+            "params": {}
+          }
+        }
+      }
+    ],
+    "publishedAt": "2026-07-03T06:57:25.341Z",
+    "headerZone": {
+      "component": {
+        "name": "test",
+        "label": "test",
+        "isPreset": false,
+        "width": null
+      },
+      "config": {
+        "noPadding": false,
         "heightMode": "auto",
         "height": 120
       }

@@ -28,22 +28,24 @@
             :key="index"
             class="screen-zone"
             :style="getZoneStyle(zone)"
+            :data-navigate="zone.props?.navigateTo?.screenId || undefined"
+            @click="handleZoneClick(zone)"
           >
-            <zone-components :zone="zone" />
+            <zone-components :zone="zone" @component-click="(data) => handleComponentClick(data.comp, zone, data)" />
           </div>
         </template>
 
         <!-- left-main: 左侧区域跨两行，右侧两个区域垂直排列 -->
         <template v-else-if="templateType === 'left-main'">
-          <div class="screen-zone" :style="getZoneStyle(zones[0], 1)">
-            <zone-components :zone="zones[0]" />
+          <div class="screen-zone" :style="getZoneStyle(zones[0], 1)" :data-navigate="zones[0]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[0])">
+            <zone-components :zone="zones[0]" @component-click="(data) => handleComponentClick(data.comp, zones[0], data)" />
           </div>
           <div class="screen-column">
-            <div class="screen-zone" :style="getZoneStyle(zones[1], 2)">
-              <zone-components :zone="zones[1]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[1], 2)" :data-navigate="zones[1]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[1])">
+              <zone-components :zone="zones[1]" @component-click="(data) => handleComponentClick(data.comp, zones[1], data)" />
             </div>
-            <div class="screen-zone" :style="getZoneStyle(zones[2], 2)">
-              <zone-components :zone="zones[2]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[2], 2)" :data-navigate="zones[2]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[2])">
+              <zone-components :zone="zones[2]" @component-click="(data) => handleComponentClick(data.comp, zones[2], data)" />
             </div>
           </div>
         </template>
@@ -51,19 +53,19 @@
         <!-- dashboard: 第一排3个区域，第二排1个跨2列的区域 -->
         <template v-else-if="templateType === 'dashboard'">
           <div class="screen-row">
-            <div class="screen-zone" :style="getZoneStyle(zones[0])">
-              <zone-components :zone="zones[0]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[0])" :data-navigate="zones[0]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[0])">
+              <zone-components :zone="zones[0]" @component-click="(data) => handleComponentClick(data.comp, zones[0], data)" />
             </div>
-            <div class="screen-zone" :style="getZoneStyle(zones[1])">
-              <zone-components :zone="zones[1]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[1])" :data-navigate="zones[1]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[1])">
+              <zone-components :zone="zones[1]" @component-click="(data) => handleComponentClick(data.comp, zones[1], data)" />
             </div>
-            <div class="screen-zone" :style="getZoneStyle(zones[2])">
-              <zone-components :zone="zones[2]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[2])" :data-navigate="zones[2]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[2])">
+              <zone-components :zone="zones[2]" @component-click="(data) => handleComponentClick(data.comp, zones[2], data)" />
             </div>
           </div>
           <div class="screen-row">
-            <div class="screen-zone" :style="getZoneStyle(zones[3])">
-              <zone-components :zone="zones[3]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[3])" :data-navigate="zones[3]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[3])">
+              <zone-components :zone="zones[3]" @component-click="(data) => handleComponentClick(data.comp, zones[3], data)" />
             </div>
           </div>
         </template>
@@ -71,19 +73,19 @@
         <!-- four-grid: 两排，每排2个区域 -->
         <template v-else-if="templateType === 'four-grid'">
           <div class="screen-row">
-            <div class="screen-zone" :style="getZoneStyle(zones[0])">
-              <zone-components :zone="zones[0]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[0])" :data-navigate="zones[0]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[0])">
+              <zone-components :zone="zones[0]" @component-click="(data) => handleComponentClick(data.comp, zones[0], data)" />
             </div>
-            <div class="screen-zone" :style="getZoneStyle(zones[1])">
-              <zone-components :zone="zones[1]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[1])" :data-navigate="zones[1]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[1])">
+              <zone-components :zone="zones[1]" @component-click="(data) => handleComponentClick(data.comp, zones[1], data)" />
             </div>
           </div>
           <div class="screen-row">
-            <div class="screen-zone" :style="getZoneStyle(zones[2])">
-              <zone-components :zone="zones[2]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[2])" :data-navigate="zones[2]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[2])">
+              <zone-components :zone="zones[2]" @component-click="(data) => handleComponentClick(data.comp, zones[2], data)" />
             </div>
-            <div class="screen-zone" :style="getZoneStyle(zones[3])">
-              <zone-components :zone="zones[3]" />
+            <div class="screen-zone" :style="getZoneStyle(zones[3])" :data-navigate="zones[3]?.props?.navigateTo?.screenId || undefined" @click="handleZoneClick(zones[3])">
+              <zone-components :zone="zones[3]" @component-click="(data) => handleComponentClick(data.comp, zones[3], data)" />
             </div>
           </div>
         </template>
@@ -93,8 +95,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, shallowRef, h } from 'vue'
+import { computed, onMounted, ref, shallowRef, h, provide } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
+const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const screenList = ref([])
 const currentScreen = ref(null)
@@ -151,6 +156,50 @@ const normalizeZones = (zones = []) => {
   }))
 }
 
+// 处理区域/组件点击导航
+const handleZoneClick = (zone, clickData) => {
+  const navigateTo = zone.props?.navigateTo
+  if (!navigateTo || !navigateTo.screenId) return
+  doNavigate(navigateTo, clickData)
+}
+
+const handleComponentClick = (comp, zone, clickData) => {
+  // 组件级 navigateTo 优先
+  const navigateTo = comp.navigateTo?.screenId ? comp.navigateTo : zone.props?.navigateTo
+  if (!navigateTo || !navigateTo.screenId) return
+  doNavigate(navigateTo, clickData)
+}
+
+// 跳转到指定大屏的通用函数
+const navigateToScreen = (screenIdOrName, params = {}) => {
+  const screen = screenList.value.find(s => s.id === screenIdOrName || s.name === screenIdOrName)
+  if (!screen) {
+    console.warn(`未找到大屏: ${screenIdOrName}`)
+    return
+  }
+  const query = { ...params, screenId: screen.id }
+  router.push({ path: '/big-screen-display', query })
+}
+
+const doNavigate = (navigateTo, clickData) => {
+  const query = {}
+  if (navigateTo.passClickData && clickData) {
+    Object.assign(query, clickData)
+  }
+  // 解析 paramsJson
+  if (navigateTo.paramsJson) {
+    try {
+      const params = JSON.parse(navigateTo.paramsJson)
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') query[k] = String(v)
+      })
+    } catch (e) {
+      console.warn('跳转参数JSON解析失败:', e)
+    }
+  }
+  navigateToScreen(navigateTo.screenId, query)
+}
+
 const loadScreens = async () => {
   try {
     await loadCustomComponents()
@@ -165,7 +214,11 @@ const loadScreens = async () => {
       return isPublished && isEnabled
     })
 
-    const mainScreen = enabledScreens.find((screen) => Boolean(screen.isMainScreen))
+    // 支持从URL参数指定screenId
+    const urlScreenId = route.query.screenId
+    const mainScreen = urlScreenId
+      ? enabledScreens.find((s) => s.id === urlScreenId)
+      : enabledScreens.find((s) => Boolean(s.isMainScreen))
 
     screenList.value = enabledScreens.map((screen) => ({
       ...screen,
@@ -249,22 +302,38 @@ const getZoneStyle = (zone, defaultFlex = 1) => {
 // 区域内组件渲染函数
 const ZoneComponents = {
   props: { zone: { type: Object, default: () => ({}) } },
-  setup(props) {
+  emits: ['component-click'],
+  setup(props, { emit }) {
     return () => {
       const zone = props.zone
       if (!zone || !zone.components || zone.components.length === 0) return null
-      return zone.components.map((comp, compIndex) =>
-        h('div', { class: 'screen-component', key: compIndex }, [
+      return zone.components.map((comp, compIndex) => {
+        const hasComponentNav = comp.navigateTo?.screenId
+        const attrs = hasComponentNav
+          ? {
+              'data-navigate': comp.navigateTo.screenId,
+              onClick: (e) => {
+                e.stopPropagation() // 阻止冒泡到区域的点击
+                emit('component-click', { comp, clickData: null })
+              }
+            }
+          : {}
+        return h('div', { class: 'screen-component', key: compIndex, ...attrs }, [
           comp.isPreset
             ? h('div', { class: 'component-placeholder' }, [h('span', comp.label)])
             : comp.component
               ? h(comp.component)
               : h('div', { class: 'component-placeholder' }, [h('span', comp.label || '未加载组件')])
         ])
-      )
+      })
     }
   }
 }
+
+// 向子组件提供跳转函数，组件可通过 inject('navigateToScreen') 调用
+provide('navigateToScreen', navigateToScreen)
+// 向子组件提供当前URL查询参数
+provide('screenQuery', computed(() => ({ ...route.query })))
 
 onMounted(() => {
   loadScreens()
@@ -369,10 +438,26 @@ onMounted(() => {
   flex-direction: column;
   gap: 8px;
   overflow: hidden;
+
+  &[data-navigate] {
+    cursor: pointer;
+    &:hover {
+      outline: 2px solid #409eff;
+      outline-offset: -2px;
+    }
+  }
 }
 
 .screen-component {
   flex: 1;
+
+  &[data-navigate] {
+    cursor: pointer;
+    &:hover {
+      outline: 2px solid #67c23a;
+      outline-offset: -2px;
+    }
+  }
 }
 
 .component-placeholder {

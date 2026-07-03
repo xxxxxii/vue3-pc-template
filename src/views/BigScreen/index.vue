@@ -470,6 +470,64 @@
             <el-form-item label="背景色">
               <el-color-picker v-model="selectedZoneData.props.background"></el-color-picker>
             </el-form-item>
+
+            <!-- 跳转配置区域 -->
+            <div class="navigate-config-section">
+              <div class="navigate-config-header">
+                <el-icon :size="16" color="#409eff"><Right /></el-icon>
+                <span>跳转配置</span>
+              </div>
+              <div class="navigate-config-body">
+                <el-form-item label="目标大屏">
+                  <el-select v-model="selectedZoneData.props.navigateTo.screenId" placeholder="选择目标大屏" clearable style="width: 100%;">
+                    <el-option v-for="s in screenList" :key="s.id" :label="s.name" :value="s.id" :disabled="s.id === currentScreenId"></el-option>
+                  </el-select>
+                </el-form-item>
+                <template v-if="selectedZoneData.props.navigateTo.screenId">
+                  <el-form-item label="传递数据">
+                    <el-switch v-model="selectedZoneData.props.navigateTo.passClickData" active-text="是" inactive-text="否"></el-switch>
+                  </el-form-item>
+                  <el-form-item label="额外参数">
+                    <el-input
+                      v-model="selectedZoneData.props.navigateTo.paramsJson"
+                      type="textarea"
+                      :rows="3"
+                      placeholder='{"key": "value"}'
+                      style="width: 100%;"
+                    />
+                  </el-form-item>
+                  <el-form-item label="">
+                    <el-button size="small" type="primary" plain @click="testNavigateTo(selectedZoneData.props.navigateTo)">测试跳转</el-button>
+                  </el-form-item>
+                </template>
+              </div>
+            </div>
+
+            <!-- 组件跳转配置 -->
+            <div v-if="selectedZoneData.components && selectedZoneData.components.length > 0" class="navigate-config-section" style="margin-top: 12px;">
+              <div class="navigate-config-header">
+                <el-icon :size="16" color="#67c23a"><Right /></el-icon>
+                <span>组件跳转（覆盖区域配置）</span>
+              </div>
+              <div class="navigate-config-body">
+                <div v-for="(comp, idx) in selectedZoneData.components" :key="idx" class="navigate-comp-item">
+                  <div class="navigate-comp-label">{{ comp.label }}</div>
+                  <el-select v-model="comp.navigateTo.screenId" placeholder="使用区域配置" clearable size="small" style="width: 100%; margin-bottom: 6px;">
+                    <el-option v-for="s in screenList" :key="s.id" :label="s.name" :value="s.id" :disabled="s.id === currentScreenId"></el-option>
+                  </el-select>
+                  <template v-if="comp.navigateTo?.screenId">
+                    <el-switch v-model="comp.navigateTo.passClickData" size="small" active-text="传数据" inactive-text="不传" style="margin-bottom: 6px;"></el-switch>
+                    <el-input
+                      v-model="comp.navigateTo.paramsJson"
+                      type="textarea"
+                      :rows="2"
+                      placeholder='{"key": "value"}'
+                      style="width: 100%;"
+                    />
+                  </template>
+                </div>
+              </div>
+            </div>
           </el-form>
         </div>
 
@@ -593,7 +651,7 @@
 import { ref, computed, shallowRef, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Close, Plus, Box } from '@element-plus/icons-vue'
+import { Close, Plus, Box, Right } from '@element-plus/icons-vue'
 
 const router = useRouter()
 
@@ -666,9 +724,11 @@ loadCustomComponents()
 const screenList = ref([])
 const currentScreenId = ref(null)
 
+const createDefaultNavigateTo = () => ({ screenId: '', passClickData: true, paramsJson: '{}' })
+
 const createDefaultZones = (count = 2) => Array.from({ length: count }, () => ({
   components: [],
-  props: { title: '', background: '#1a1a2e', dataSource: 'mock' }
+  props: { title: '', background: '#1a1a2e', dataSource: 'mock', navigateTo: createDefaultNavigateTo() }
 }))
 
 const normalizeComponent = (component) => {
@@ -677,6 +737,12 @@ const normalizeComponent = (component) => {
   const normalized = { ...component }
   if (!normalized.isPreset && normalized.name && customComponentMap.value[normalized.name]) {
     normalized.component = customComponentMap.value[normalized.name]
+  }
+  // 确保组件有 navigateTo 默认值
+  if (!normalized.navigateTo) {
+    normalized.navigateTo = createDefaultNavigateTo()
+  } else {
+    normalized.navigateTo = { ...createDefaultNavigateTo(), ...normalized.navigateTo }
   }
   return normalized
 }
@@ -693,7 +759,8 @@ const normalizeZones = (zones = []) => {
       title: '',
       background: '#1a1a2e',
       dataSource: 'mock',
-      ...(zone.props || {})
+      ...(zone.props || {}),
+      navigateTo: { ...createDefaultNavigateTo(), ...(zone.props?.navigateTo || {}) }
     }
   }))
 }
@@ -1153,6 +1220,10 @@ const handleZoneDrop = (event, index) => {
   if (!currentLayoutZones.value[index].components) {
     currentLayoutZones.value[index].components = []
   }
+  // 确保组件有 navigateTo 默认值
+  if (!component.navigateTo) {
+    component.navigateTo = createDefaultNavigateTo()
+  }
   currentLayoutZones.value[index].components.push(component)
   selectedZoneIndex.value = index
 }
@@ -1227,6 +1298,25 @@ const handleSave = async () => {
       ElMessage.warning('配置已保存到本地缓存，但未能写入 screens.json')
     }
   }
+}
+
+// 跳转到指定大屏的通用函数
+const navigateToScreen = (screenIdOrName) => {
+  const screen = screenList.value.find(s => s.id === screenIdOrName || s.name === screenIdOrName)
+  if (!screen) {
+    ElMessage.warning(`未找到大屏: ${screenIdOrName}`)
+    return
+  }
+  router.push({ path: '/big-screen-display', query: { screenId: screen.id } })
+}
+
+// 测试跳转
+const testNavigateTo = (navigateTo) => {
+  if (!navigateTo.screenId) {
+    ElMessage.warning('请先选择目标大屏')
+    return
+  }
+  navigateToScreen(navigateTo.screenId)
 }
 
 const goToDisplay = () => {
@@ -1718,6 +1808,56 @@ const handleClear = () => {
 
   .empty-property {
     padding: 40px 0;
+  }
+}
+
+// 跳转配置区域样式
+.navigate-config-section {
+  background: #0f1a2e;
+  border: 1px solid #2a3a5e;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 12px;
+
+  .navigate-config-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #16213e 0%, #1a2744 100%);
+    border-bottom: 1px solid #2a3a5e;
+    color: #e0e6f0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .navigate-config-body {
+    padding: 12px 14px;
+
+    .el-form-item {
+      margin-bottom: 12px;
+    }
+  }
+
+  .navigate-comp-item {
+    padding: 10px;
+    background: #16213e;
+    border: 1px solid #2a3a5e;
+    border-radius: 6px;
+    margin-bottom: 8px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .navigate-comp-label {
+    color: #67c23a;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #2a3a5e;
   }
 }
 
