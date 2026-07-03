@@ -17,6 +17,7 @@ import pdfTemplate1 from '../views/PdfTemplate/template1.vue'
 import pdfTemplate2 from '../views/PdfTemplate/template2.vue'
 import pdfTemplate3 from '../views/PdfTemplate/template3.vue'
 import table from '../views/table/index.vue'
+import bigScreen from '../views/BigScreen/index.vue'
 
 const componentObj = {
   layout,
@@ -32,7 +33,8 @@ const componentObj = {
   pdfTemplate1,
   pdfTemplate2,
   pdfTemplate3,
-  table
+  table,
+  bigScreen
 }
 
 /**
@@ -44,6 +46,19 @@ export function getAuthRouters(menuData) {
   const routerList = []
   let obj, children
   menuData && menuData.map(item => {
+    if (item.standalone) {
+      routerList.push({
+        path: item.path,
+        component: item.component,
+        name: item.name,
+        meta: {
+          breadcrumbName: item.meta.title,
+          ...item.meta,
+        }
+      })
+      return
+    }
+
     obj = {
       path: item.path,
       component: layout,
@@ -56,7 +71,7 @@ export function getAuthRouters(menuData) {
     }
     // 设置子菜单
     children = []
-    item['children'].map(it => {
+    item['children'] && item['children'].map(it => {
       children.push({
         path: it.path,
         component: it.component, //componentObj[it.name],

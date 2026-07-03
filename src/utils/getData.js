@@ -1,3 +1,4 @@
+import Layout from "../layout/index.vue";
 const routes = [
   {
     path: "/cardTemplate",
@@ -181,6 +182,49 @@ const routes = [
         component: () => import("@/views/table/index.vue"),
         meta: {
           title: "表格",
+        },
+      },
+    ],
+  },
+  {
+    path: "/bigScreen",
+    id: 6000,
+    name: "bigScreen",
+    meta: {
+      title: "大屏配置",
+      icon: "Monitor",
+    },
+    children: [
+      {
+        path: "config",
+        id: 6001,
+        name: "bigScreenConfig",
+        component: () => import("@/views/BigScreen/index.vue"),
+        meta: {
+          title: "大屏配置",
+        },
+      },
+    ],
+  },
+  {
+    path: "/",
+    name: "大屏展示",
+    id: 6002,
+    component: Layout,
+    redirect: "/big-screen-display",
+    meta: {
+      title: "大屏展示",
+      staticRouter: true, // 静态路由
+    },
+    children: [
+      {
+        path: "big-screen-display",
+        name: "bigScreenDisplay",
+        component: () => import("@/views/BigScreen/display.vue"),
+        meta: {
+          breadcrumbName: "大屏",
+          icon: "i-ep-dashboard",
+          staticRouter: true, // 静态路由
         },
       },
     ],

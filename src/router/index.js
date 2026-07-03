@@ -30,6 +30,11 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('../views/Login/index.vue'),
+    },
+    {
+      path: '/big-screen-display',
+      name: 'bigScreenDisplayStandalone',
+      component: () => import('@/views/BigScreen/display.vue'),
     }
   ],
 })

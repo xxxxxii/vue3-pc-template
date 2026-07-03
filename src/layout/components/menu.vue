@@ -28,7 +28,7 @@
       </template>
       <el-menu-item
         v-for="ite in item.children"
-        :index="item.path+ '/'+ ite.path"
+        :index="joinMenuPath(item.path, ite.path)"
         :key="ite.name"
       >
         <template #title>
@@ -54,6 +54,14 @@ const routerOptions = router.getRoutes()
 const authRouterStore = useAuthRouterStore();
 const props = defineProps(["isCollapse"]);
 const routerList = authRouterStore.routerList;
+const joinMenuPath = (parentPath, childPath) => {
+  const normalizedParent = parentPath && parentPath !== '/' ? parentPath.replace(/\/+$/, '') : '';
+  const normalizedChild = childPath ? childPath.replace(/^\/+|\/+$/g, '') : '';
+  if (!normalizedParent && !normalizedChild) return '/';
+  if (!normalizedParent) return `/${normalizedChild}`;
+  if (!normalizedChild) return normalizedParent;
+  return `/${normalizedParent}/${normalizedChild}`;
+};
 const changeMenu = (menu) => {
   let obj = routerOptions.find(val => val.path == menu)
   tagStore.addTagList({
