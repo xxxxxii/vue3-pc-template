@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, shallowRef, h, provide } from 'vue'
+import { computed, onMounted, ref, shallowRef, h, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
@@ -163,11 +163,12 @@ const handleZoneClick = (zone, clickData) => {
   doNavigate(navigateTo, clickData)
 }
 
-const handleComponentClick = (comp, zone, clickData) => {
+const handleComponentClick = (comp, zone, eventData) => {
   // 组件级 navigateTo 优先
   const navigateTo = comp.navigateTo?.screenId ? comp.navigateTo : zone.props?.navigateTo
   if (!navigateTo || !navigateTo.screenId) return
-  doNavigate(navigateTo, clickData)
+  // eventData = { comp, clickData }，只传 clickData 部分
+  doNavigate(navigateTo, eventData?.clickData || null)
 }
 
 // 跳转到指定大屏的通用函数
@@ -183,8 +184,13 @@ const navigateToScreen = (screenIdOrName, params = {}) => {
 
 const doNavigate = (navigateTo, clickData) => {
   const query = {}
-  if (navigateTo.passClickData && clickData) {
-    Object.assign(query, clickData)
+  // 只传递简单的键值对数据，过滤掉对象类型的值
+  if (navigateTo.passClickData && clickData && typeof clickData === 'object') {
+    Object.entries(clickData).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && typeof v !== 'object') {
+        query[k] = String(v)
+      }
+    })
   }
   // 解析 paramsJson
   if (navigateTo.paramsJson) {
@@ -337,6 +343,22 @@ provide('screenQuery', computed(() => ({ ...route.query })))
 
 onMounted(() => {
   loadScreens()
+})
+
+// 监听URL参数变化，切换大屏（包括后退/前进）
+watch(() => route.query.screenId, (newScreenId) => {
+  if (newScreenId) {
+    const screen = screenList.value.find(s => s.id === newScreenId)
+    if (screen) {
+      currentScreen.value = { ...screen, zones: normalizeZones(screen.zones) }
+    }
+  } else {
+    // 没有指定screenId时，显示主屏或第一个
+    const mainScreen = screenList.value.find(s => Boolean(s.isMainScreen)) || screenList.value[0]
+    if (mainScreen) {
+      currentScreen.value = { ...mainScreen, zones: normalizeZones(mainScreen.zones) }
+    }
+  }
 })
 </script>
 

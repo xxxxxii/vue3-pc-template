@@ -9,15 +9,14 @@
       {
         "components": [
           {
-            "name": "testWidth",
-            "label": "固定宽度组件",
+            "name": "test",
+            "label": "test",
             "isPreset": false,
-            "width": 200,
+            "width": null,
             "navigateTo": {
-              "screenId": "1783061832008",
+              "screenId": "",
               "passClickData": true,
-              "paramsJson": "{}",
-              "params": {}
+              "paramsJson": "{}"
             }
           }
         ],
@@ -198,10 +197,15 @@
         "name": "test",
         "label": "test",
         "isPreset": false,
-        "width": null
+        "width": null,
+        "navigateTo": {
+          "screenId": "",
+          "passClickData": true,
+          "paramsJson": "{}"
+        }
       },
       "config": {
-        "noPadding": false,
+        "noPadding": true,
         "heightMode": "auto",
         "height": 120
       }
