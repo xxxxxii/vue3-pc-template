@@ -21,38 +21,95 @@
         </template>
       </div>
       <div class="screen-body">
-        <div v-for="(zone, index) in currentScreen.zones" :key="index" class="screen-zone" :style="getZoneStyle(zone)">
-          <div v-for="(comp, compIndex) in zone.components" :key="compIndex" class="screen-component">
-            <template v-if="comp.isPreset">
-              <div class="component-placeholder">
-                <span>{{ comp.label }}</span>
-              </div>
-            </template>
-            <template v-else>
-              <component v-if="comp.component" :is="comp.component" />
-              <div v-else class="component-placeholder">
-                <span>{{ comp.label || '未加载组件' }}</span>
-              </div>
-            </template>
+        <!-- two-column / three-column: 所有区域在一排 -->
+        <template v-if="templateType === 'two-column' || templateType === 'three-column'">
+          <div
+            v-for="(zone, index) in zones"
+            :key="index"
+            class="screen-zone"
+            :style="getZoneStyle(zone)"
+          >
+            <zone-components :zone="zone" />
           </div>
-        </div>
+        </template>
+
+        <!-- left-main: 左侧区域跨两行，右侧两个区域垂直排列 -->
+        <template v-else-if="templateType === 'left-main'">
+          <div class="screen-zone" :style="getZoneStyle(zones[0], 1)">
+            <zone-components :zone="zones[0]" />
+          </div>
+          <div class="screen-column">
+            <div class="screen-zone" :style="getZoneStyle(zones[1], 2)">
+              <zone-components :zone="zones[1]" />
+            </div>
+            <div class="screen-zone" :style="getZoneStyle(zones[2], 2)">
+              <zone-components :zone="zones[2]" />
+            </div>
+          </div>
+        </template>
+
+        <!-- dashboard: 第一排3个区域，第二排1个跨2列的区域 -->
+        <template v-else-if="templateType === 'dashboard'">
+          <div class="screen-row">
+            <div class="screen-zone" :style="getZoneStyle(zones[0])">
+              <zone-components :zone="zones[0]" />
+            </div>
+            <div class="screen-zone" :style="getZoneStyle(zones[1])">
+              <zone-components :zone="zones[1]" />
+            </div>
+            <div class="screen-zone" :style="getZoneStyle(zones[2])">
+              <zone-components :zone="zones[2]" />
+            </div>
+          </div>
+          <div class="screen-row">
+            <div class="screen-zone" :style="getZoneStyle(zones[3])">
+              <zone-components :zone="zones[3]" />
+            </div>
+          </div>
+        </template>
+
+        <!-- four-grid: 两排，每排2个区域 -->
+        <template v-else-if="templateType === 'four-grid'">
+          <div class="screen-row">
+            <div class="screen-zone" :style="getZoneStyle(zones[0])">
+              <zone-components :zone="zones[0]" />
+            </div>
+            <div class="screen-zone" :style="getZoneStyle(zones[1])">
+              <zone-components :zone="zones[1]" />
+            </div>
+          </div>
+          <div class="screen-row">
+            <div class="screen-zone" :style="getZoneStyle(zones[2])">
+              <zone-components :zone="zones[2]" />
+            </div>
+            <div class="screen-zone" :style="getZoneStyle(zones[3])">
+              <zone-components :zone="zones[3]" />
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, h } from 'vue'
 
 const loading = ref(true)
 const screenList = ref([])
 const currentScreen = ref(null)
 const customComponentMap = shallowRef({})
 
+// 组件宽度配置映射（组件名 -> 固定宽度，不设置则按默认100%展示）
+const componentWidthMap = {
+  testWidth: 200,
+}
+
 const loadCustomComponents = async () => {
   try {
     const module = await import('./test.vue')
-    customComponentMap.value = { test: module.default }
+    const widthModule = await import('./testWidth.vue')
+    customComponentMap.value = { test: module.default, testWidth: widthModule.default }
   } catch (error) {
     console.error('加载展示页自定义组件失败:', error)
     customComponentMap.value = {}
@@ -117,10 +174,14 @@ const loadScreens = async () => {
   }
 }
 
+const templateType = computed(() => currentScreen.value?.template || 'two-column')
+
 const templateLayoutClass = computed(() => {
   const template = currentScreen.value?.template || 'two-column'
   return `layout-${template}`
 })
+
+const zones = computed(() => currentScreen.value?.zones || [])
 
 const screenStyle = computed(() => ({
   width: `${currentScreen.value?.screenWidth || 1920}px`,
@@ -135,7 +196,6 @@ const headerZone = computed(() => {
     return { component: null, config: { ...defaultHeaderConfig } }
   }
   const config = { ...defaultHeaderConfig, ...(currentScreen.value.headerZone.config || {}) }
-  // 支持新的单组件模式和旧的数组模式
   if (currentScreen.value.headerZone.component) {
     return { component: normalizeComponent(currentScreen.value.headerZone.component), config }
   }
@@ -153,9 +213,48 @@ const headerDisplayStyle = computed(() => {
   return style
 })
 
-const getZoneStyle = (zone) => ({
-  background: zone.props?.background || '#1a1a2e'
-})
+// 获取区域内组件的固定宽度（取最大值）
+const getZoneFixedWidth = (zone) => {
+  if (!zone || !zone.components || zone.components.length === 0) return 0
+  return zone.components.reduce((max, comp) => {
+    const w = comp.width || componentWidthMap[comp.name] || 0
+    return w > max ? w : max
+  }, 0)
+}
+
+// 获取区域样式（根据组件宽度自适应区域宽度）
+// defaultFlex: 没有固定宽度时的默认flex值
+const getZoneStyle = (zone, defaultFlex = 1) => {
+  const style = { background: zone?.props?.background || '#1a1a2e' }
+  const fixedWidth = getZoneFixedWidth(zone)
+  if (fixedWidth) {
+    style.width = fixedWidth + 'px'
+    style.flex = 'none'
+  } else {
+    style.flex = defaultFlex
+  }
+  return style
+}
+
+// 区域内组件渲染函数
+const ZoneComponents = {
+  props: { zone: { type: Object, default: () => ({}) } },
+  setup(props) {
+    return () => {
+      const zone = props.zone
+      if (!zone || !zone.components || zone.components.length === 0) return null
+      return zone.components.map((comp, compIndex) =>
+        h('div', { class: 'screen-component', key: compIndex }, [
+          comp.isPreset
+            ? h('div', { class: 'component-placeholder' }, [h('span', comp.label)])
+            : comp.component
+              ? h(comp.component)
+              : h('div', { class: 'component-placeholder' }, [h('span', comp.label || '未加载组件')])
+        ])
+      )
+    }
+  }
+}
 
 onMounted(() => {
   loadScreens()
@@ -213,60 +312,43 @@ onMounted(() => {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-
-.layout-two-column .screen-body {
-  display: flex;
   gap: 16px;
-  height: 100%;
 }
 
-.layout-two-column .screen-zone {
-  flex: 1;
-  min-height: 0;
-}
-
+// two-column / three-column: 所有区域在一排
+.layout-two-column .screen-body,
 .layout-three-column .screen-body {
   display: flex;
-  gap: 16px;
   height: 100%;
 }
 
-.layout-three-column .screen-zone {
-  flex: 1;
+// left-main: 左侧跨两行 + 右侧垂直排列
+.layout-left-main .screen-body {
+  display: flex;
+  height: 100%;
+}
+
+.layout-left-main .screen-column {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
 }
 
-.layout-left-main .screen-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  height: 100%;
-}
-
-.layout-left-main .screen-zone:nth-child(1) {
-  grid-row: span 2;
-}
-
-.layout-dashboard .screen-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 16px;
-  height: 100%;
-}
-
-.layout-dashboard .screen-zone:nth-child(4) {
-  grid-column: span 2;
-}
-
+// dashboard / four-grid: 多排布局
+.layout-dashboard .screen-body,
 .layout-four-grid .screen-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
   height: 100%;
+}
+
+.screen-row {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
 }
 
 .screen-zone {

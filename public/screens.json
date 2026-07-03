@@ -9,14 +9,10 @@
       {
         "components": [
           {
-            "name": "test",
-            "label": "Test组件",
-            "isPreset": false
-          },
-          {
-            "name": "test",
-            "label": "Test组件",
-            "isPreset": false
+            "name": "testWidth",
+            "label": "固定宽度组件",
+            "isPreset": false,
+            "width": 200
           }
         ],
         "props": {
@@ -40,13 +36,7 @@
         }
       },
       {
-        "components": [
-          {
-            "name": "test",
-            "label": "Test组件",
-            "isPreset": false
-          }
-        ],
+        "components": [],
         "props": {
           "title": "",
           "background": "#1a1a2e",
@@ -56,9 +46,10 @@
       {
         "components": [
           {
-            "name": "test",
-            "label": "Test组件",
-            "isPreset": false
+            "name": "testWidth",
+            "label": "固定宽度组件",
+            "isPreset": false,
+            "width": 200
           }
         ],
         "props": {

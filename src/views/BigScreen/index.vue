@@ -128,42 +128,286 @@
             </div>
           </div>
           <div class="layout-body">
-            <div
-              v-for="(zone, index) in currentLayoutZones"
-              :key="index"
-              class="layout-zone"
-              :class="{ 'has-component': zone.components && zone.components.length > 0 }"
-              @dragover.prevent
-              @drop="handleZoneDrop($event, index)"
-              @click="selectZone(index)"
-            >
-              <div v-if="zone.components && zone.components.length > 0" class="zone-components">
-                <div
-                  v-for="(comp, compIndex) in zone.components"
-                  :key="compIndex"
-                  class="zone-component-item"
-                >
-                  <template v-if="comp.isPreset">
-                    <div class="component-content">
-                      <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                      <span>{{ comp.label }}</span>
+            <!-- two-column / three-column: 所有区域在一排 -->
+            <template v-if="currentTemplate === 'two-column' || currentTemplate === 'three-column'">
+              <div
+                v-for="(zone, index) in currentLayoutZones"
+                :key="index"
+                class="layout-zone"
+                :class="{ 'has-component': zone.components && zone.components.length > 0 }"
+                :style="getZoneStyle(zone)"
+                @dragover.prevent
+                @drop="handleZoneDrop($event, index)"
+                @click="selectZone(index)"
+              >
+                <div v-if="zone.components && zone.components.length > 0" class="zone-components">
+                  <div
+                    v-for="(comp, compIndex) in zone.components"
+                    :key="compIndex"
+                    class="zone-component-item"
+                  >
+                    <template v-if="comp.isPreset">
+                      <div class="component-content">
+                        <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                        <span>{{ comp.label }}</span>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <component :is="comp.component" class="custom-component-wrapper"></component>
+                    </template>
+                    <div class="component-actions">
+                      <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(index, compIndex)">
+                        <el-icon><Close /></el-icon>
+                      </el-button>
                     </div>
-                  </template>
-                  <template v-else>
-                    <component :is="comp.component" class="custom-component-wrapper"></component>
-                  </template>
-                  <div class="component-actions">
-                    <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(index, compIndex)">
-                      <el-icon><Close /></el-icon>
-                    </el-button>
+                  </div>
+                </div>
+                <div v-else class="zone-empty">
+                  <el-icon :size="24"><Plus /></el-icon>
+                  <span>拖拽组件到此处</span>
+                </div>
+              </div>
+            </template>
+
+            <!-- left-main: 左侧区域跨两行，右侧两个区域垂直排列 -->
+            <template v-else-if="currentTemplate === 'left-main'">
+              <div
+                class="layout-zone"
+                :class="{ 'has-component': currentLayoutZones[0]?.components?.length > 0 }"
+                :style="getZoneStyle(currentLayoutZones[0], 1)"
+                @dragover.prevent
+                @drop="handleZoneDrop($event, 0)"
+                @click="selectZone(0)"
+              >
+                <div v-if="currentLayoutZones[0]?.components?.length > 0" class="zone-components">
+                  <div
+                    v-for="(comp, compIndex) in currentLayoutZones[0].components"
+                    :key="compIndex"
+                    class="zone-component-item"
+                  >
+                    <template v-if="comp.isPreset">
+                      <div class="component-content">
+                        <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                        <span>{{ comp.label }}</span>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <component :is="comp.component" class="custom-component-wrapper"></component>
+                    </template>
+                    <div class="component-actions">
+                      <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(0, compIndex)">
+                        <el-icon><Close /></el-icon>
+                      </el-button>
+                    </div>
+                  </div>
+                </div>
+                <div v-else class="zone-empty">
+                  <el-icon :size="24"><Plus /></el-icon>
+                  <span>拖拽组件到此处</span>
+                </div>
+              </div>
+              <div class="layout-column">
+                <div
+                  v-for="(zoneIdx) in [1, 2]"
+                  :key="zoneIdx"
+                  class="layout-zone"
+                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
+                  :style="getZoneStyle(currentLayoutZones[zoneIdx], 2)"
+                  @dragover.prevent
+                  @drop="handleZoneDrop($event, zoneIdx)"
+                  @click="selectZone(zoneIdx)"
+                >
+                  <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
+                    <div
+                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
+                      :key="compIndex"
+                      class="zone-component-item"
+                    >
+                      <template v-if="comp.isPreset">
+                        <div class="component-content">
+                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                          <span>{{ comp.label }}</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <component :is="comp.component" class="custom-component-wrapper"></component>
+                      </template>
+                      <div class="component-actions">
+                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
+                          <el-icon><Close /></el-icon>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="zone-empty">
+                    <el-icon :size="24"><Plus /></el-icon>
+                    <span>拖拽组件到此处</span>
                   </div>
                 </div>
               </div>
-              <div v-else class="zone-empty">
-                <el-icon :size="24"><Plus /></el-icon>
-                <span>拖拽组件到此处</span>
+            </template>
+
+            <!-- dashboard: 第一排3个，第二排1个跨2列 -->
+            <template v-else-if="currentTemplate === 'dashboard'">
+              <div class="layout-row">
+                <div
+                  v-for="(zoneIdx) in [0, 1, 2]"
+                  :key="zoneIdx"
+                  class="layout-zone"
+                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
+                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
+                  @dragover.prevent
+                  @drop="handleZoneDrop($event, zoneIdx)"
+                  @click="selectZone(zoneIdx)"
+                >
+                  <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
+                    <div
+                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
+                      :key="compIndex"
+                      class="zone-component-item"
+                    >
+                      <template v-if="comp.isPreset">
+                        <div class="component-content">
+                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                          <span>{{ comp.label }}</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <component :is="comp.component" class="custom-component-wrapper"></component>
+                      </template>
+                      <div class="component-actions">
+                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
+                          <el-icon><Close /></el-icon>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="zone-empty">
+                    <el-icon :size="24"><Plus /></el-icon>
+                    <span>拖拽组件到此处</span>
+                  </div>
+                </div>
               </div>
-            </div>
+              <div class="layout-row">
+                <div
+                  class="layout-zone"
+                  :class="{ 'has-component': currentLayoutZones[3]?.components?.length > 0 }"
+                  :style="getZoneStyle(currentLayoutZones[3])"
+                  @dragover.prevent
+                  @drop="handleZoneDrop($event, 3)"
+                  @click="selectZone(3)"
+                >
+                  <div v-if="currentLayoutZones[3]?.components?.length > 0" class="zone-components">
+                    <div
+                      v-for="(comp, compIndex) in currentLayoutZones[3].components"
+                      :key="compIndex"
+                      class="zone-component-item"
+                    >
+                      <template v-if="comp.isPreset">
+                        <div class="component-content">
+                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                          <span>{{ comp.label }}</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <component :is="comp.component" class="custom-component-wrapper"></component>
+                      </template>
+                      <div class="component-actions">
+                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(3, compIndex)">
+                          <el-icon><Close /></el-icon>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="zone-empty">
+                    <el-icon :size="24"><Plus /></el-icon>
+                    <span>拖拽组件到此处</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- four-grid: 两排，每排2个 -->
+            <template v-else-if="currentTemplate === 'four-grid'">
+              <div class="layout-row">
+                <div
+                  v-for="(zoneIdx) in [0, 1]"
+                  :key="zoneIdx"
+                  class="layout-zone"
+                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
+                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
+                  @dragover.prevent
+                  @drop="handleZoneDrop($event, zoneIdx)"
+                  @click="selectZone(zoneIdx)"
+                >
+                  <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
+                    <div
+                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
+                      :key="compIndex"
+                      class="zone-component-item"
+                    >
+                      <template v-if="comp.isPreset">
+                        <div class="component-content">
+                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                          <span>{{ comp.label }}</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <component :is="comp.component" class="custom-component-wrapper"></component>
+                      </template>
+                      <div class="component-actions">
+                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
+                          <el-icon><Close /></el-icon>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="zone-empty">
+                    <el-icon :size="24"><Plus /></el-icon>
+                    <span>拖拽组件到此处</span>
+                  </div>
+                </div>
+              </div>
+              <div class="layout-row">
+                <div
+                  v-for="(zoneIdx) in [2, 3]"
+                  :key="zoneIdx"
+                  class="layout-zone"
+                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
+                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
+                  @dragover.prevent
+                  @drop="handleZoneDrop($event, zoneIdx)"
+                  @click="selectZone(zoneIdx)"
+                >
+                  <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
+                    <div
+                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
+                      :key="compIndex"
+                      class="zone-component-item"
+                    >
+                      <template v-if="comp.isPreset">
+                        <div class="component-content">
+                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
+                          <span>{{ comp.label }}</span>
+                        </div>
+                      </template>
+                      <template v-else>
+                        <component :is="comp.component" class="custom-component-wrapper"></component>
+                      </template>
+                      <div class="component-actions">
+                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
+                          <el-icon><Close /></el-icon>
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="zone-empty">
+                    <el-icon :size="24"><Plus /></el-icon>
+                    <span>拖拽组件到此处</span>
+                  </div>
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -254,30 +498,89 @@
             </template>
           </div>
           <div class="preview-body">
-            <div
-              v-for="(zone, index) in currentLayoutZones"
-              :key="index"
-              class="preview-zone"
-              :style="{ background: zone.props.background }"
-            >
-              <template v-if="zone.components && zone.components.length > 0">
-                <div
-                  v-for="(comp, compIndex) in zone.components"
-                  :key="compIndex"
-                  class="preview-component"
-                >
-                  <template v-if="comp.isPreset">
-                    <div class="mock-chart">
-                      <el-icon :size="40"><component :is="comp.icon"></component></el-icon>
-                      <span>{{ comp.label }}</span>
+            <!-- two-column / three-column -->
+            <template v-if="currentTemplate === 'two-column' || currentTemplate === 'three-column'">
+              <div
+                v-for="(zone, index) in currentLayoutZones"
+                :key="index"
+                class="preview-zone"
+                :style="{ background: zone.props.background, ...getZoneStyle(zone) }"
+              >
+                <template v-if="zone.components && zone.components.length > 0">
+                  <div v-for="(comp, compIndex) in zone.components" :key="compIndex" class="preview-component">
+                    <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                    <template v-else><component :is="comp.component"></component></template>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <!-- left-main -->
+            <template v-else-if="currentTemplate === 'left-main'">
+              <div class="preview-zone" :style="{ background: currentLayoutZones[0]?.props?.background, ...getZoneStyle(currentLayoutZones[0], 1) }">
+                <template v-if="currentLayoutZones[0]?.components?.length > 0">
+                  <div v-for="(comp, i) in currentLayoutZones[0].components" :key="i" class="preview-component">
+                    <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                    <template v-else><component :is="comp.component"></component></template>
+                  </div>
+                </template>
+              </div>
+              <div class="preview-column">
+                <div v-for="idx in [1,2]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx], 2) }">
+                  <template v-if="currentLayoutZones[idx]?.components?.length > 0">
+                    <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
+                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
-                  <template v-else>
-                    <component :is="comp.component"></component>
+                </div>
+              </div>
+            </template>
+            <!-- dashboard -->
+            <template v-else-if="currentTemplate === 'dashboard'">
+              <div class="preview-row">
+                <div v-for="idx in [0,1,2]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
+                  <template v-if="currentLayoutZones[idx]?.components?.length > 0">
+                    <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
+                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component"></component></template>
+                    </div>
                   </template>
                 </div>
-              </template>
-            </div>
+              </div>
+              <div class="preview-row">
+                <div class="preview-zone" :style="{ background: currentLayoutZones[3]?.props?.background, ...getZoneStyle(currentLayoutZones[3]) }">
+                  <template v-if="currentLayoutZones[3]?.components?.length > 0">
+                    <div v-for="(comp, i) in currentLayoutZones[3].components" :key="i" class="preview-component">
+                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component"></component></template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+            <!-- four-grid -->
+            <template v-else-if="currentTemplate === 'four-grid'">
+              <div class="preview-row">
+                <div v-for="idx in [0,1]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
+                  <template v-if="currentLayoutZones[idx]?.components?.length > 0">
+                    <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
+                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component"></component></template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="preview-row">
+                <div v-for="idx in [2,3]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
+                  <template v-if="currentLayoutZones[idx]?.components?.length > 0">
+                    <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
+                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component"></component></template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -301,6 +604,11 @@ const customComponents = shallowRef([
   { name: 'test', label: 'Test组件', path: './test.vue' }
 ])
 
+// 组件宽度配置映射（组件名 -> 固定宽度，不设置则按默认100%展示）
+const componentWidthMap = {
+  testWidth: 200,
+}
+
 // 加载自定义组件
 const loadCustomComponents = async () => {
   const componentMap = {}
@@ -312,10 +620,24 @@ const loadCustomComponents = async () => {
     loadedComponents.push({
       name: 'test',
       label: 'Test组件',
-      isPreset: false
+      isPreset: false,
+      width: componentWidthMap['test'] || null
     })
   } catch (e) {
     console.error('加载自定义组件失败:', e)
+  }
+
+  try {
+    const module = await import('./testWidth.vue')
+    componentMap['testWidth'] = module.default
+    loadedComponents.push({
+      name: 'testWidth',
+      label: '固定宽度组件',
+      isPreset: false,
+      width: componentWidthMap['testWidth'] || null
+    })
+  } catch (e) {
+    console.error('加载testWidth组件失败:', e)
   }
 
   customComponentMap.value = componentMap
@@ -388,7 +710,7 @@ const loadScreenList = async () => {
         zones: normalizeZones(screen.zones)
       })) : []
     }
-  } catch (e) {
+  } catch {
     // 如果没有后端，先用本地存储
     const saved = localStorage.getItem('bigScreenList')
     if (saved) {
@@ -460,7 +782,7 @@ const handleImport = () => {
           } else {
             ElMessage.error('文件格式不正确')
           }
-        } catch (err) {
+        } catch {
           ElMessage.error('解析文件失败')
         }
       }
@@ -506,7 +828,7 @@ const handleNewScreen = async () => {
     currentScreenId.value = newScreen.id
     loadScreenConfig(newScreen)
     ElMessage.success('新建成功')
-  } catch (e) {
+  } catch {
     // 用户取消
   }
 }
@@ -534,7 +856,7 @@ const handleDeleteScreen = async () => {
       }
       ElMessage.success('删除成功')
     }
-  } catch (e) {
+  } catch {
     // 用户取消
   }
 }
@@ -679,6 +1001,31 @@ const headerPreviewStyle = computed(() => {
   }
   return style
 })
+
+// 获取区域内组件的固定宽度（取最大值）
+const getZoneFixedWidth = (zone) => {
+  if (!zone.components || zone.components.length === 0) return 0
+  return zone.components.reduce((max, comp) => {
+    const w = comp.width || componentWidthMap[comp.name] || 0
+    return w > max ? w : max
+  }, 0)
+}
+
+// 获取区域样式（根据组件宽度自适应区域宽度）
+// defaultFlex: 没有固定宽度时的默认flex值
+const getZoneStyle = (zone, defaultFlex = 1) => {
+  if (!zone) return {}
+  const style = {}
+  const fixedWidth = getZoneFixedWidth(zone)
+  if (fixedWidth) {
+    style.width = fixedWidth + 'px'
+    style.flex = 'none'
+    style.minWidth = fixedWidth + 'px'
+  } else {
+    style.flex = defaultFlex
+  }
+  return style
+}
 
 // 选中的区域数据
 const selectedZoneData = computed(() => {
@@ -1192,72 +1539,48 @@ const handleClear = () => {
     }
 
     // 双列布局
-    &.layout-two-column {
-      .layout-body {
-        display: flex;
-        gap: 20px;
-        height: 100%;
-
-        .layout-zone {
-          flex: 1;
-          min-height: 0;
-        }
-      }
-    }
-
-    // 三列布局
+    &.layout-two-column,
     &.layout-three-column {
       .layout-body {
         display: flex;
         gap: 20px;
         height: 100%;
-
-        .layout-zone {
-          flex: 1;
-          min-height: 0;
-        }
       }
     }
 
     // 左主右副
     &.layout-left-main {
       .layout-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        grid-template-rows: repeat(2, minmax(0, 1fr));
+        display: flex;
         gap: 20px;
         height: 100%;
-
-        .layout-zone:nth-child(1) {
-          grid-row: span 2;
-        }
       }
     }
 
-    // 仪表盘布局
-    &.layout-dashboard {
-      .layout-body {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
-        gap: 20px;
-        height: 100%;
-
-        .layout-zone:nth-child(4) {
-          grid-column: span 2;
-        }
-      }
-    }
-
-    // 四宫格布局
+    // 仪表盘 / 四宫格
+    &.layout-dashboard,
     &.layout-four-grid {
       .layout-body {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
+        display: flex;
+        flex-direction: column;
         gap: 20px;
         height: 100%;
       }
+    }
+
+    .layout-row {
+      display: flex;
+      flex: 1;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .layout-column {
+      flex: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-height: 0;
     }
   }
 
@@ -1292,14 +1615,7 @@ const handleClear = () => {
       gap: 10px;
 
       .zone-component-item {
-        background: #16213e;
-        border-radius: 6px;
-        padding: 12px;
         position: relative;
-        min-height: 80px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
 
         .component-content {
           display: flex;
@@ -1441,66 +1757,46 @@ const handleClear = () => {
       min-height: 0;
     }
 
-    &.layout-two-column {
-      .preview-body {
-        display: flex;
-        gap: 20px;
-
-        .preview-zone {
-          flex: 1;
-          min-height: 0;
-        }
-      }
-    }
-
+    &.layout-two-column,
     &.layout-three-column {
       .preview-body {
         display: flex;
         gap: 20px;
-
-        .preview-zone {
-          flex: 1;
-          min-height: 0;
-        }
+        height: 100%;
       }
     }
 
     &.layout-left-main {
       .preview-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        grid-template-rows: repeat(2, minmax(0, 1fr));
+        display: flex;
         gap: 20px;
         height: 100%;
       }
-
-      .preview-zone:nth-child(1) {
-        grid-row: span 2;
-      }
     }
 
-    &.layout-dashboard {
-      .preview-body {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
-        gap: 20px;
-        height: 100%;
-      }
-
-      .preview-zone:nth-child(4) {
-        grid-column: span 2;
-      }
-    }
-
+    &.layout-dashboard,
     &.layout-four-grid {
       .preview-body {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
+        display: flex;
+        flex-direction: column;
         gap: 20px;
         height: 100%;
       }
+    }
+
+    .preview-row {
+      display: flex;
+      flex: 1;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .preview-column {
+      flex: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-height: 0;
     }
   }
 
