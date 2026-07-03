@@ -98,7 +98,8 @@
         <div class="layout-canvas" :class="'layout-' + currentTemplate">
           <div
             class="layout-header"
-            :class="{ 'has-component': headerZone.component, 'selected-zone': selectedZoneType === 'header' }"
+            :class="{ 'has-component': headerZone.component, 'selected-zone': selectedZoneType === 'header', 'no-padding': headerZone.config.noPadding }"
+            :style="headerLayoutStyle"
             @dragover.prevent
             @drop="handleHeaderDrop"
             @click="selectHeaderZone"
@@ -177,6 +178,26 @@
               <span>头部区域</span>
             </el-form-item>
 
+            <el-form-item label="无边距">
+              <el-switch v-model="headerZone.config.noPadding" active-text="是" inactive-text="否"></el-switch>
+            </el-form-item>
+
+            <el-form-item label="高度">
+              <el-select v-model="headerZone.config.heightMode" style="width: 110px; margin-right: 8px;">
+                <el-option label="自适应" value="auto"></el-option>
+                <el-option label="固定高度" value="fixed"></el-option>
+              </el-select>
+              <el-input-number
+                v-if="headerZone.config.heightMode === 'fixed'"
+                v-model="headerZone.config.height"
+                :min="40"
+                :max="600"
+                :step="10"
+                size="default"
+              ></el-input-number>
+              <span v-if="headerZone.config.heightMode === 'fixed'" class="size-unit">px</span>
+            </el-form-item>
+
             <el-form-item v-if="headerZone.component" label="组件">
               <div class="zone-components-list">
                 <div class="component-list-item">
@@ -217,7 +238,7 @@
     <el-dialog v-model="previewVisible" title="大屏预览" width="95%" top="2vh" destroy-on-close>
       <div class="preview-container">
         <div class="preview-layout" :class="'layout-' + currentTemplate">
-          <div class="preview-header">
+          <div class="preview-header" :class="{ 'no-padding': headerZone.config.noPadding }" :style="headerPreviewStyle">
             <template v-if="headerZone.component">
               <div class="preview-component">
                 <template v-if="headerZone.component.isPreset">
@@ -540,13 +561,19 @@ const loadScreenConfig = (screen) => {
   currentIsMainScreen.value = Boolean(screen.isMainScreen)
   currentLayoutZones.value = normalizeZones(screen.zones)
   // 加载头部区域
+  const defaultConfig = { noPadding: false, heightMode: 'auto', height: 120 }
   if (screen.headerZone && screen.headerZone.component) {
-    headerZone.value = { component: normalizeComponent(screen.headerZone.component) }
+    headerZone.value = {
+      component: normalizeComponent(screen.headerZone.component),
+      config: { ...defaultConfig, ...(screen.headerZone.config || {}) }
+    }
   } else if (screen.headerZone && Array.isArray(screen.headerZone.components) && screen.headerZone.components.length > 0) {
-    // 兼容旧数据：components数组取第一个
-    headerZone.value = { component: normalizeComponent(screen.headerZone.components[0]) }
+    headerZone.value = {
+      component: normalizeComponent(screen.headerZone.components[0]),
+      config: { ...defaultConfig, ...(screen.headerZone.config || {}) }
+    }
   } else {
-    headerZone.value = { component: null }
+    headerZone.value = { component: null, config: { ...defaultConfig } }
   }
   selectedZoneType.value = null
   selectedZoneIndex.value = null
@@ -559,7 +586,7 @@ const resetConfig = () => {
   screenWidth.value = 1920
   screenHeight.value = 1080
   currentLayoutZones.value = createDefaultZones(2)
-  headerZone.value = { component: null }
+  headerZone.value = { component: null, config: { noPadding: false, heightMode: 'auto', height: 120 } }
   selectedZoneType.value = null
   selectedZoneIndex.value = null
 }
@@ -630,10 +657,28 @@ const currentLayoutZones = ref([
   { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
   { components: [], props: { title: '', background: '#1a1a2e', dataSource: 'mock' } },
 ])
-const headerZone = ref({ component: null })
+const headerZone = ref({ component: null, config: { noPadding: false, heightMode: 'auto', height: 120 } })
 const selectedZoneType = ref(null) // 'header' or 'body'
 const selectedZoneIndex = ref(null)
 const previewVisible = ref(false)
+
+// 头部布局样式（画布中）
+const headerLayoutStyle = computed(() => {
+  const style = {}
+  if (headerZone.value.config.heightMode === 'fixed' && headerZone.value.config.height) {
+    style.height = headerZone.value.config.height + 'px'
+  }
+  return style
+})
+
+// 头部预览样式
+const headerPreviewStyle = computed(() => {
+  const style = {}
+  if (headerZone.value.config.heightMode === 'fixed' && headerZone.value.config.height) {
+    style.height = headerZone.value.config.height + 'px'
+  }
+  return style
+})
 
 // 选中的区域数据
 const selectedZoneData = computed(() => {
@@ -766,15 +811,15 @@ const handleHeaderDrop = (event) => {
     component.component = customComponentMap.value[component.name]
   }
 
-  // 直接替换为新的组件
-  headerZone.value = { component }
+  // 直接替换为新的组件，保留config
+  headerZone.value = { ...headerZone.value, component }
   selectedZoneType.value = 'header'
   selectedZoneIndex.value = null
 }
 
 // 移除头部区域中的组件
 const removeHeaderComponent = () => {
-  headerZone.value = { component: null }
+  headerZone.value = { ...headerZone.value, component: null }
   if (selectedZoneType.value === 'header') {
     selectedZoneType.value = null
   }
@@ -826,12 +871,16 @@ const goToDisplay = () => {
 
 // 序列化头部区域
 const serializeHeaderZone = () => {
-  if (!headerZone.value.component) {
-    return { component: null }
+  const result = {
+    component: null,
+    config: { ...headerZone.value.config }
   }
-  const serialized = { ...headerZone.value.component }
-  delete serialized.component
-  return { component: serialized }
+  if (headerZone.value.component) {
+    const serialized = { ...headerZone.value.component }
+    delete serialized.component
+    result.component = serialized
+  }
+  return result
 }
 
 // 预览
@@ -852,7 +901,7 @@ const handleClear = () => {
     components: [],
     props: { title: '', background: '#1a1a2e', dataSource: 'mock' }
   }))
-  headerZone.value = { component: null }
+  headerZone.value = { component: null, config: { noPadding: false, heightMode: 'auto', height: 120 } }
   selectedZoneType.value = null
   selectedZoneIndex.value = null
   ElMessage.info('已清空')
@@ -1082,6 +1131,14 @@ const handleClear = () => {
         border-color: #67c23a;
         justify-content: flex-start;
         align-items: stretch;
+      }
+
+      &.no-padding {
+        padding: 0;
+        border-radius: 0;
+        margin-left: -16px;
+        margin-right: -16px;
+        width: calc(100% + 32px);
       }
 
       .header-component-item {
@@ -1354,6 +1411,11 @@ const handleClear = () => {
       width: 100%;
       padding: 0 16px;
       gap: 16px;
+
+      &.no-padding {
+        padding: 0;
+        border-radius: 0;
+      }
 
       .preview-component {
         flex: 1;

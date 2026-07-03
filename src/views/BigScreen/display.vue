@@ -3,7 +3,7 @@
     <div v-if="loading" class="loading">加载中...</div>
     <div v-else-if="!currentScreen" class="empty">暂无已发布且已启用的大屏</div>
     <div v-else class="screen-container" :class="templateLayoutClass" :style="screenStyle">
-      <div class="screen-header">
+      <div class="screen-header" :class="{ 'no-padding': headerZone.config.noPadding }" :style="headerDisplayStyle">
         <template v-if="headerZone.component">
           <div class="screen-component">
             <template v-if="headerZone.component.isPreset">
@@ -128,18 +128,29 @@ const screenStyle = computed(() => ({
   background: '#0a0a0a'
 }))
 
+const defaultHeaderConfig = { noPadding: false, heightMode: 'auto', height: 120 }
+
 const headerZone = computed(() => {
   if (!currentScreen.value?.headerZone) {
-    return { component: null }
+    return { component: null, config: { ...defaultHeaderConfig } }
   }
+  const config = { ...defaultHeaderConfig, ...(currentScreen.value.headerZone.config || {}) }
   // 支持新的单组件模式和旧的数组模式
   if (currentScreen.value.headerZone.component) {
-    return { component: normalizeComponent(currentScreen.value.headerZone.component) }
+    return { component: normalizeComponent(currentScreen.value.headerZone.component), config }
   }
   if (Array.isArray(currentScreen.value.headerZone.components) && currentScreen.value.headerZone.components.length > 0) {
-    return { component: normalizeComponent(currentScreen.value.headerZone.components[0]) }
+    return { component: normalizeComponent(currentScreen.value.headerZone.components[0]), config }
   }
-  return { component: null }
+  return { component: null, config }
+})
+
+const headerDisplayStyle = computed(() => {
+  const style = {}
+  if (headerZone.value.config.heightMode === 'fixed' && headerZone.value.config.height) {
+    style.height = headerZone.value.config.height + 'px'
+  }
+  return style
 })
 
 const getZoneStyle = (zone) => ({
@@ -172,6 +183,7 @@ onMounted(() => {
   margin: 0 auto;
   gap: 16px;
   padding: 16px;
+  padding-top: 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -186,8 +198,15 @@ onMounted(() => {
   justify-content: center;
   color: #fff;
   width: 100%;
-  padding: 0 16px;
   gap: 16px;
+
+  &.no-padding {
+    padding: 0;
+    border-radius: 0;
+    margin-left: -16px;
+    margin-right: -16px;
+    width: calc(100% + 32px);
+  }
 }
 
 .screen-body {

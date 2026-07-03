@@ -7,8 +7,8 @@
 
 <style scoped lang="scss">
 .test{
-  background-color: rgb(252, 64, 64);
+  background-color: rgb(133, 133, 133);
   width: 100%;
-  height: 300px;
+  height: 120px;
 }
 </style>

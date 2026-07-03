@@ -50,6 +50,11 @@
         "name": "test",
         "label": "Test组件",
         "isPreset": false
+      },
+      "config": {
+        "noPadding": true,
+        "heightMode": "auto",
+        "height": 120
       }
     }
   }
