@@ -4,6 +4,8 @@
   </div>
 </template>
 
+<script setup name="测试">
+</script>
 
 <style scoped lang="scss">
 .test{

@@ -69,9 +69,10 @@
         </div>
 
         <div class="panel-title" style="margin-top: 20px;">自定义组件</div>
+        <el-input v-model="customSearchKey" placeholder="搜索组件" clearable size="default" style="margin-bottom: 10px;"></el-input>
         <div class="component-list">
           <div
-            v-for="component in customComponents"
+            v-for="component in filteredCustomComponents"
             :key="component.name"
             class="component-item"
             draggable="true"
@@ -609,35 +610,51 @@ const componentWidthMap = {
   testWidth: 200,
 }
 
-// 加载自定义组件
+// 自定义组件搜索
+const customSearchKey = ref('')
+
+const filteredCustomComponents = computed(() => {
+  const key = customSearchKey.value.trim().toLowerCase()
+  if (!key) return customComponents.value
+  return customComponents.value.filter(c => c.label.toLowerCase().includes(key) || c.name.toLowerCase().includes(key))
+})
+
+// 从组件对象中提取name属性（<script setup name="xxx">）
+const getComponentLabel = (name, component) => {
+  if (component) {
+    // 优先使用 <script setup name="xxx"> 编译后的 name
+    const label = component.name || component.__name
+    if (label) return label
+  }
+  return name
+}
+
+// 动态加载BigScreen目录下的所有组件（排除index.vue和display.vue）
 const loadCustomComponents = async () => {
   const componentMap = {}
   const loadedComponents = []
 
-  try {
-    const module = await import('./test.vue')
-    componentMap['test'] = module.default
-    loadedComponents.push({
-      name: 'test',
-      label: 'Test组件',
-      isPreset: false,
-      width: componentWidthMap['test'] || null
-    })
-  } catch (e) {
-    console.error('加载自定义组件失败:', e)
-  }
+  // 使用import.meta.glob动态发现所有.vue文件
+  const modules = import.meta.glob('./*.vue')
 
-  try {
-    const module = await import('./testWidth.vue')
-    componentMap['testWidth'] = module.default
-    loadedComponents.push({
-      name: 'testWidth',
-      label: '固定宽度组件',
-      isPreset: false,
-      width: componentWidthMap['testWidth'] || null
-    })
-  } catch (e) {
-    console.error('加载testWidth组件失败:', e)
+  for (const path in modules) {
+    const fileName = path.replace(/^\.\//, '').replace(/\.vue$/, '')
+
+    // 排除index和display
+    if (fileName === 'index' || fileName === 'display') continue
+
+    try {
+      const module = await modules[path]()
+      componentMap[fileName] = module.default
+      loadedComponents.push({
+        name: fileName,
+        label: getComponentLabel(fileName, module.default),
+        isPreset: false,
+        width: componentWidthMap[fileName] || null
+      })
+    } catch (e) {
+      console.error(`加载组件 ${fileName} 失败:`, e)
+    }
   }
 
   customComponentMap.value = componentMap

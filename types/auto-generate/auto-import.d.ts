@@ -6,5 +6,5 @@
 // biome-ignore lint: disable
 export {}
 declare global {
-  const IconEpMenu: typeof import('~icons/ep/menu')['default']
+
 }

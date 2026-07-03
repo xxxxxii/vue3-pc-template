@@ -1,4 +1,5 @@
 import vue from '@vitejs/plugin-vue'
+import vueSetupExtend from 'vite-plugin-vue-setup-extend'
 import vueDevTools from "vite-plugin-vue-devtools";
 // 打包配置-gzip
 import viteCompression from 'vite-plugin-compression';
@@ -13,6 +14,7 @@ import IconsResolver from 'unplugin-icons/resolver'
 export const VitePlugins = () => {
   return [
     vue(),
+    vueSetupExtend(),
     vueDevTools(),
     viteCompression({
       algorithm: 'gzip',

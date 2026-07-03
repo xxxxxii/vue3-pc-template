@@ -106,14 +106,24 @@ const componentWidthMap = {
 }
 
 const loadCustomComponents = async () => {
-  try {
-    const module = await import('./test.vue')
-    const widthModule = await import('./testWidth.vue')
-    customComponentMap.value = { test: module.default, testWidth: widthModule.default }
-  } catch (error) {
-    console.error('加载展示页自定义组件失败:', error)
-    customComponentMap.value = {}
+  const componentMap = {}
+
+  // 使用import.meta.glob动态发现所有.vue文件（排除index和display）
+  const modules = import.meta.glob('./*.vue')
+
+  for (const path in modules) {
+    const fileName = path.replace(/^\.\//, '').replace(/\.vue$/, '')
+    if (fileName === 'index' || fileName === 'display') continue
+
+    try {
+      const module = await modules[path]()
+      componentMap[fileName] = module.default
+    } catch (error) {
+      console.error(`加载展示页组件 ${fileName} 失败:`, error)
+    }
   }
+
+  customComponentMap.value = componentMap
 }
 
 const normalizeComponent = (component) => {
