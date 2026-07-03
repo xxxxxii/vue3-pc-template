@@ -107,7 +107,10 @@
           >
             <template v-if="headerZone.component">
               <div class="header-component-item">
-                <template v-if="headerZone.component.isPreset">
+                <template v-if="headerZone.component.isPreset && headerZone.component.component">
+                  <component :is="headerZone.component.component" :title="headerZone.component.label" :dataSource="headerZone.component.dataSource" class="custom-component-wrapper"></component>
+                </template>
+                <template v-else-if="headerZone.component.isPreset">
                   <div class="component-content">
                     <el-icon :size="24"><component :is="headerZone.component.icon"></component></el-icon>
                     <span>{{ headerZone.component.label }}</span>
@@ -147,7 +150,10 @@
                     :key="compIndex"
                     class="zone-component-item"
                   >
-                    <template v-if="comp.isPreset">
+                    <template v-if="comp.isPreset && comp.component">
+                      <component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component>
+                    </template>
+                    <template v-else-if="comp.isPreset">
                       <div class="component-content">
                         <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
                         <span>{{ comp.label }}</span>
@@ -181,69 +187,26 @@
                 @click="selectZone(0)"
               >
                 <div v-if="currentLayoutZones[0]?.components?.length > 0" class="zone-components">
-                  <div
-                    v-for="(comp, compIndex) in currentLayoutZones[0].components"
-                    :key="compIndex"
-                    class="zone-component-item"
-                  >
-                    <template v-if="comp.isPreset">
-                      <div class="component-content">
-                        <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                        <span>{{ comp.label }}</span>
-                      </div>
-                    </template>
-                    <template v-else>
-                      <component :is="comp.component" class="custom-component-wrapper"></component>
-                    </template>
-                    <div class="component-actions">
-                      <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(0, compIndex)">
-                        <el-icon><Close /></el-icon>
-                      </el-button>
-                    </div>
+                  <div v-for="(comp, compIndex) in currentLayoutZones[0].components" :key="compIndex" class="zone-component-item">
+                    <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                    <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                    <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                    <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(0, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                   </div>
                 </div>
-                <div v-else class="zone-empty">
-                  <el-icon :size="24"><Plus /></el-icon>
-                  <span>拖拽组件到此处</span>
-                </div>
+                <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
               </div>
               <div class="layout-column">
-                <div
-                  v-for="(zoneIdx) in [1, 2]"
-                  :key="zoneIdx"
-                  class="layout-zone"
-                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
-                  :style="getZoneStyle(currentLayoutZones[zoneIdx], 2)"
-                  @dragover.prevent
-                  @drop="handleZoneDrop($event, zoneIdx)"
-                  @click="selectZone(zoneIdx)"
-                >
+                <div v-for="zoneIdx in [1, 2]" :key="zoneIdx" class="layout-zone" :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }" :style="getZoneStyle(currentLayoutZones[zoneIdx], 2)" @dragover.prevent @drop="handleZoneDrop($event, zoneIdx)" @click="selectZone(zoneIdx)">
                   <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
-                    <div
-                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
-                      :key="compIndex"
-                      class="zone-component-item"
-                    >
-                      <template v-if="comp.isPreset">
-                        <div class="component-content">
-                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                          <span>{{ comp.label }}</span>
-                        </div>
-                      </template>
-                      <template v-else>
-                        <component :is="comp.component" class="custom-component-wrapper"></component>
-                      </template>
-                      <div class="component-actions">
-                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
-                          <el-icon><Close /></el-icon>
-                        </el-button>
-                      </div>
+                    <div v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components" :key="compIndex" class="zone-component-item">
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                      <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                     </div>
                   </div>
-                  <div v-else class="zone-empty">
-                    <el-icon :size="24"><Plus /></el-icon>
-                    <span>拖拽组件到此处</span>
-                  </div>
+                  <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
                 </div>
               </div>
             </template>
@@ -251,79 +214,29 @@
             <!-- dashboard: 第一排3个，第二排1个跨2列 -->
             <template v-else-if="currentTemplate === 'dashboard'">
               <div class="layout-row">
-                <div
-                  v-for="(zoneIdx) in [0, 1, 2]"
-                  :key="zoneIdx"
-                  class="layout-zone"
-                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
-                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
-                  @dragover.prevent
-                  @drop="handleZoneDrop($event, zoneIdx)"
-                  @click="selectZone(zoneIdx)"
-                >
+                <div v-for="zoneIdx in [0, 1, 2]" :key="zoneIdx" class="layout-zone" :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }" :style="getZoneStyle(currentLayoutZones[zoneIdx])" @dragover.prevent @drop="handleZoneDrop($event, zoneIdx)" @click="selectZone(zoneIdx)">
                   <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
-                    <div
-                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
-                      :key="compIndex"
-                      class="zone-component-item"
-                    >
-                      <template v-if="comp.isPreset">
-                        <div class="component-content">
-                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                          <span>{{ comp.label }}</span>
-                        </div>
-                      </template>
-                      <template v-else>
-                        <component :is="comp.component" class="custom-component-wrapper"></component>
-                      </template>
-                      <div class="component-actions">
-                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
-                          <el-icon><Close /></el-icon>
-                        </el-button>
-                      </div>
+                    <div v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components" :key="compIndex" class="zone-component-item">
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                      <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                     </div>
                   </div>
-                  <div v-else class="zone-empty">
-                    <el-icon :size="24"><Plus /></el-icon>
-                    <span>拖拽组件到此处</span>
-                  </div>
+                  <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
                 </div>
               </div>
               <div class="layout-row">
-                <div
-                  class="layout-zone"
-                  :class="{ 'has-component': currentLayoutZones[3]?.components?.length > 0 }"
-                  :style="getZoneStyle(currentLayoutZones[3])"
-                  @dragover.prevent
-                  @drop="handleZoneDrop($event, 3)"
-                  @click="selectZone(3)"
-                >
+                <div class="layout-zone" :class="{ 'has-component': currentLayoutZones[3]?.components?.length > 0 }" :style="getZoneStyle(currentLayoutZones[3])" @dragover.prevent @drop="handleZoneDrop($event, 3)" @click="selectZone(3)">
                   <div v-if="currentLayoutZones[3]?.components?.length > 0" class="zone-components">
-                    <div
-                      v-for="(comp, compIndex) in currentLayoutZones[3].components"
-                      :key="compIndex"
-                      class="zone-component-item"
-                    >
-                      <template v-if="comp.isPreset">
-                        <div class="component-content">
-                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                          <span>{{ comp.label }}</span>
-                        </div>
-                      </template>
-                      <template v-else>
-                        <component :is="comp.component" class="custom-component-wrapper"></component>
-                      </template>
-                      <div class="component-actions">
-                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(3, compIndex)">
-                          <el-icon><Close /></el-icon>
-                        </el-button>
-                      </div>
+                    <div v-for="(comp, compIndex) in currentLayoutZones[3].components" :key="compIndex" class="zone-component-item">
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                      <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(3, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                     </div>
                   </div>
-                  <div v-else class="zone-empty">
-                    <el-icon :size="24"><Plus /></el-icon>
-                    <span>拖拽组件到此处</span>
-                  </div>
+                  <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
                 </div>
               </div>
             </template>
@@ -331,81 +244,29 @@
             <!-- four-grid: 两排，每排2个 -->
             <template v-else-if="currentTemplate === 'four-grid'">
               <div class="layout-row">
-                <div
-                  v-for="(zoneIdx) in [0, 1]"
-                  :key="zoneIdx"
-                  class="layout-zone"
-                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
-                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
-                  @dragover.prevent
-                  @drop="handleZoneDrop($event, zoneIdx)"
-                  @click="selectZone(zoneIdx)"
-                >
+                <div v-for="zoneIdx in [0, 1]" :key="zoneIdx" class="layout-zone" :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }" :style="getZoneStyle(currentLayoutZones[zoneIdx])" @dragover.prevent @drop="handleZoneDrop($event, zoneIdx)" @click="selectZone(zoneIdx)">
                   <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
-                    <div
-                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
-                      :key="compIndex"
-                      class="zone-component-item"
-                    >
-                      <template v-if="comp.isPreset">
-                        <div class="component-content">
-                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                          <span>{{ comp.label }}</span>
-                        </div>
-                      </template>
-                      <template v-else>
-                        <component :is="comp.component" class="custom-component-wrapper"></component>
-                      </template>
-                      <div class="component-actions">
-                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
-                          <el-icon><Close /></el-icon>
-                        </el-button>
-                      </div>
+                    <div v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components" :key="compIndex" class="zone-component-item">
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                      <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                     </div>
                   </div>
-                  <div v-else class="zone-empty">
-                    <el-icon :size="24"><Plus /></el-icon>
-                    <span>拖拽组件到此处</span>
-                  </div>
+                  <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
                 </div>
               </div>
               <div class="layout-row">
-                <div
-                  v-for="(zoneIdx) in [2, 3]"
-                  :key="zoneIdx"
-                  class="layout-zone"
-                  :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }"
-                  :style="getZoneStyle(currentLayoutZones[zoneIdx])"
-                  @dragover.prevent
-                  @drop="handleZoneDrop($event, zoneIdx)"
-                  @click="selectZone(zoneIdx)"
-                >
+                <div v-for="zoneIdx in [2, 3]" :key="zoneIdx" class="layout-zone" :class="{ 'has-component': currentLayoutZones[zoneIdx]?.components?.length > 0 }" :style="getZoneStyle(currentLayoutZones[zoneIdx])" @dragover.prevent @drop="handleZoneDrop($event, zoneIdx)" @click="selectZone(zoneIdx)">
                   <div v-if="currentLayoutZones[zoneIdx]?.components?.length > 0" class="zone-components">
-                    <div
-                      v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components"
-                      :key="compIndex"
-                      class="zone-component-item"
-                    >
-                      <template v-if="comp.isPreset">
-                        <div class="component-content">
-                          <el-icon :size="32"><component :is="comp.icon"></component></el-icon>
-                          <span>{{ comp.label }}</span>
-                        </div>
-                      </template>
-                      <template v-else>
-                        <component :is="comp.component" class="custom-component-wrapper"></component>
-                      </template>
-                      <div class="component-actions">
-                        <el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)">
-                          <el-icon><Close /></el-icon>
-                        </el-button>
-                      </div>
+                    <div v-for="(comp, compIndex) in currentLayoutZones[zoneIdx].components" :key="compIndex" class="zone-component-item">
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource" class="custom-component-wrapper"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="component-content"><el-icon :size="32"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-else><component :is="comp.component" class="custom-component-wrapper"></component></template>
+                      <div class="component-actions"><el-button size="small" type="danger" circle @click.stop="removeZoneComponent(zoneIdx, compIndex)"><el-icon><Close /></el-icon></el-button></div>
                     </div>
                   </div>
-                  <div v-else class="zone-empty">
-                    <el-icon :size="24"><Plus /></el-icon>
-                    <span>拖拽组件到此处</span>
-                  </div>
+                  <div v-else class="zone-empty"><el-icon :size="24"><Plus /></el-icon><span>拖拽组件到此处</span></div>
                 </div>
               </div>
             </template>
@@ -503,6 +364,48 @@
               </div>
             </div>
 
+            <!-- 数据源配置 -->
+            <div v-if="selectedZoneData.components && selectedZoneData.components.length > 0" class="navigate-config-section" style="margin-top: 12px;">
+              <div class="navigate-config-header">
+                <el-icon :size="16" color="#e6a23c"><Right /></el-icon>
+                <span>数据源配置</span>
+              </div>
+              <div class="navigate-config-body">
+                <div v-for="(comp, idx) in selectedZoneData.components" :key="idx" class="navigate-comp-item">
+                  <div class="navigate-comp-label">{{ comp.label }}</div>
+                  <el-select v-model="comp.dataSource.type" placeholder="数据来源" size="small" style="width: 100%; margin-bottom: 6px;">
+                    <el-option label="默认数据" value="mock"></el-option>
+                    <el-option label="JSON数据" value="json"></el-option>
+                    <el-option label="API接口" value="api"></el-option>
+                  </el-select>
+                  <template v-if="comp.dataSource?.type === 'json'">
+                    <el-input
+                      v-model="comp.dataSource.json"
+                      type="textarea"
+                      :rows="4"
+                      placeholder='{"xAxis":[],"series":[]}'
+                      style="width: 100%;"
+                    />
+                  </template>
+                  <template v-if="comp.dataSource?.type === 'api'">
+                    <el-input v-model="comp.dataSource.api" placeholder="API地址" size="small" style="width: 100%; margin-bottom: 6px;" />
+                    <el-select v-model="comp.dataSource.method" size="small" style="width: 100%; margin-bottom: 6px;">
+                      <el-option label="GET" value="GET"></el-option>
+                      <el-option label="POST" value="POST"></el-option>
+                    </el-select>
+                    <el-input v-model="comp.dataSource.body" type="textarea" :rows="2" placeholder='POST Body (JSON)' style="width: 100%; margin-bottom: 6px;" />
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span style="color: #999; font-size: 12px; white-space: nowrap;">定时刷新(秒)</span>
+                      <el-input-number v-model="comp.dataSource.refreshInterval" :min="0" :max="3600" size="small" style="flex: 1;" />
+                    </div>
+                  </template>
+                  <template v-if="!comp.dataSource?.type || comp.dataSource.type === 'mock'">
+                    <span style="color: #999; font-size: 12px;">使用组件内置默认数据</span>
+                  </template>
+                </div>
+              </div>
+            </div>
+
             <!-- 组件跳转配置 -->
             <div v-if="selectedZoneData.components && selectedZoneData.components.length > 0" class="navigate-config-section" style="margin-top: 12px;">
               <div class="navigate-config-header">
@@ -544,7 +447,10 @@
           <div class="preview-header" :class="{ 'no-padding': headerZone.config.noPadding }" :style="headerPreviewStyle">
             <template v-if="headerZone.component">
               <div class="preview-component">
-                <template v-if="headerZone.component.isPreset">
+                <template v-if="headerZone.component.isPreset && headerZone.component.component">
+                  <component :is="headerZone.component.component" :title="headerZone.component.label" :dataSource="headerZone.component.dataSource"></component>
+                </template>
+                <template v-else-if="headerZone.component.isPreset">
                   <div class="mock-chart">
                     <el-icon :size="32"><component :is="headerZone.component.icon"></component></el-icon>
                     <span>{{ headerZone.component.label }}</span>
@@ -567,7 +473,8 @@
               >
                 <template v-if="zone.components && zone.components.length > 0">
                   <div v-for="(comp, compIndex) in zone.components" :key="compIndex" class="preview-component">
-                    <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                    <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                    <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                     <template v-else><component :is="comp.component"></component></template>
                   </div>
                 </template>
@@ -578,7 +485,8 @@
               <div class="preview-zone" :style="{ background: currentLayoutZones[0]?.props?.background, ...getZoneStyle(currentLayoutZones[0], 1) }">
                 <template v-if="currentLayoutZones[0]?.components?.length > 0">
                   <div v-for="(comp, i) in currentLayoutZones[0].components" :key="i" class="preview-component">
-                    <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                    <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                    <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                     <template v-else><component :is="comp.component"></component></template>
                   </div>
                 </template>
@@ -587,7 +495,8 @@
                 <div v-for="idx in [1,2]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx], 2) }">
                   <template v-if="currentLayoutZones[idx]?.components?.length > 0">
                     <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
-                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                       <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
@@ -600,7 +509,8 @@
                 <div v-for="idx in [0,1,2]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
                   <template v-if="currentLayoutZones[idx]?.components?.length > 0">
                     <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
-                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                       <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
@@ -610,7 +520,8 @@
                 <div class="preview-zone" :style="{ background: currentLayoutZones[3]?.props?.background, ...getZoneStyle(currentLayoutZones[3]) }">
                   <template v-if="currentLayoutZones[3]?.components?.length > 0">
                     <div v-for="(comp, i) in currentLayoutZones[3].components" :key="i" class="preview-component">
-                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                       <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
@@ -623,7 +534,8 @@
                 <div v-for="idx in [0,1]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
                   <template v-if="currentLayoutZones[idx]?.components?.length > 0">
                     <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
-                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                       <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
@@ -633,7 +545,8 @@
                 <div v-for="idx in [2,3]" :key="idx" class="preview-zone" :style="{ background: currentLayoutZones[idx]?.props?.background, ...getZoneStyle(currentLayoutZones[idx]) }">
                   <template v-if="currentLayoutZones[idx]?.components?.length > 0">
                     <div v-for="(comp, i) in currentLayoutZones[idx].components" :key="i" class="preview-component">
-                      <template v-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
+                      <template v-if="comp.isPreset && comp.component"><component :is="comp.component" :title="comp.label" :dataSource="comp.dataSource"></component></template>
+                      <template v-else-if="comp.isPreset"><div class="mock-chart"><el-icon :size="40"><component :is="comp.icon"></component></el-icon><span>{{ comp.label }}</span></div></template>
                       <template v-else><component :is="comp.component"></component></template>
                     </div>
                   </template>
@@ -652,8 +565,24 @@ import { ref, computed, shallowRef, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Close, Plus, Box, Right } from '@element-plus/icons-vue'
+import ChartLine from './presets/ChartLine.vue'
+import ChartBar from './presets/ChartBar.vue'
+import ChartPie from './presets/ChartPie.vue'
+import DataTable from './presets/DataTable.vue'
+import TextBlock from './presets/TextBlock.vue'
+import ImageBlock from './presets/ImageBlock.vue'
 
 const router = useRouter()
+
+// 预设组件映射：type -> 实际组件
+const presetComponentMap = {
+  'chart-line': ChartLine,
+  'chart-bar': ChartBar,
+  'chart-pie': ChartPie,
+  'table': DataTable,
+  'text': TextBlock,
+  'image': ImageBlock
+}
 
 // 存储已加载的自定义组件映射
 const customComponentMap = shallowRef({})
@@ -735,6 +664,11 @@ const normalizeComponent = (component) => {
   if (!component || typeof component !== 'object') return component
 
   const normalized = { ...component }
+  // 预设组件：从 presetComponentMap 获取实际 Vue 组件
+  if (normalized.isPreset && normalized.type && presetComponentMap[normalized.type]) {
+    normalized.component = presetComponentMap[normalized.type]
+  }
+  // 自定义组件：从 customComponentMap 获取
   if (!normalized.isPreset && normalized.name && customComponentMap.value[normalized.name]) {
     normalized.component = customComponentMap.value[normalized.name]
   }
@@ -743,6 +677,12 @@ const normalizeComponent = (component) => {
     normalized.navigateTo = createDefaultNavigateTo()
   } else {
     normalized.navigateTo = { ...createDefaultNavigateTo(), ...normalized.navigateTo }
+  }
+  // 确保组件有 dataSource 默认值
+  if (!normalized.dataSource) {
+    normalized.dataSource = { type: 'mock' }
+  } else {
+    normalized.dataSource = { type: 'mock', ...normalized.dataSource }
   }
   return normalized
 }

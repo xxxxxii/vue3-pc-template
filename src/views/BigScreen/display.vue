@@ -6,17 +6,10 @@
       <div class="screen-header" :class="{ 'no-padding': headerZone.config.noPadding }" :style="headerDisplayStyle">
         <template v-if="headerZone.component">
           <div class="screen-component">
-            <template v-if="headerZone.component.isPreset">
-              <div class="component-placeholder">
-                <span>{{ headerZone.component.label }}</span>
-              </div>
-            </template>
-            <template v-else>
-              <component v-if="headerZone.component.component" :is="headerZone.component.component" />
-              <div v-else class="component-placeholder">
-                <span>{{ headerZone.component.label || '未加载组件' }}</span>
-              </div>
-            </template>
+            <component v-if="headerZone.component.component" :is="headerZone.component.component" :title="headerZone.component.label" :dataSource="headerZone.component.dataSource || { type: 'mock' }" :data="headerZone.component.data || null" />
+            <div v-else class="component-placeholder">
+              <span>{{ headerZone.component.label || '未加载组件' }}</span>
+            </div>
           </div>
         </template>
       </div>
@@ -97,6 +90,12 @@
 <script setup>
 import { computed, onMounted, ref, shallowRef, h, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ChartLine from './presets/ChartLine.vue'
+import ChartBar from './presets/ChartBar.vue'
+import ChartPie from './presets/ChartPie.vue'
+import DataTable from './presets/DataTable.vue'
+import TextBlock from './presets/TextBlock.vue'
+import ImageBlock from './presets/ImageBlock.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -104,6 +103,16 @@ const loading = ref(true)
 const screenList = ref([])
 const currentScreen = ref(null)
 const customComponentMap = shallowRef({})
+
+// 预设组件映射
+const presetComponentMap = {
+  'chart-line': ChartLine,
+  'chart-bar': ChartBar,
+  'chart-pie': ChartPie,
+  'table': DataTable,
+  'text': TextBlock,
+  'image': ImageBlock
+}
 
 // 组件宽度配置映射（组件名 -> 固定宽度，不设置则按默认100%展示）
 const componentWidthMap = {
@@ -134,8 +143,19 @@ const loadCustomComponents = async () => {
 const normalizeComponent = (component) => {
   if (!component || typeof component !== 'object') return component
   const normalized = { ...component }
+  // 预设组件：从 presetComponentMap 获取
+  if (normalized.isPreset && normalized.type && presetComponentMap[normalized.type]) {
+    normalized.component = presetComponentMap[normalized.type]
+  }
+  // 自定义组件：从 customComponentMap 获取
   if (!normalized.isPreset && normalized.name && customComponentMap.value[normalized.name]) {
     normalized.component = customComponentMap.value[normalized.name]
+  }
+  // 确保 dataSource 默认值
+  if (!normalized.dataSource) {
+    normalized.dataSource = { type: 'mock' }
+  } else {
+    normalized.dataSource = { type: 'mock', ...normalized.dataSource }
   }
   return normalized
 }
@@ -325,11 +345,9 @@ const ZoneComponents = {
             }
           : {}
         return h('div', { class: 'screen-component', key: compIndex, ...attrs }, [
-          comp.isPreset
-            ? h('div', { class: 'component-placeholder' }, [h('span', comp.label)])
-            : comp.component
-              ? h(comp.component)
-              : h('div', { class: 'component-placeholder' }, [h('span', comp.label || '未加载组件')])
+          comp.component
+            ? h(comp.component, { title: comp.label, dataSource: comp.dataSource || { type: 'mock' }, data: comp.data || null })
+            : h('div', { class: 'component-placeholder' }, [h('span', comp.label || '未加载组件')])
         ])
       })
     }
